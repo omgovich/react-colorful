@@ -24,7 +24,11 @@ afterEach(cleanup);
 class FakeMouseEvent extends MouseEvent {
   constructor(type, values = {}) {
     super(type, { buttons: 1, bubbles: true, ...values });
-    Object.assign(this, { pageX: values.pageX || 0, pageY: values.pageY || 0 });
+    // jsdom's `pageX` and `pageY` are getters: shadow them with own properties
+    Object.defineProperties(this, {
+      pageX: { value: values.pageX || 0 },
+      pageY: { value: values.pageY || 0 },
+    });
   }
 }
 
@@ -137,7 +141,7 @@ describe("pickers", () => {
     container.querySelector(".react-colorful__saturation .react-colorful__interactive");
 
   it("Doesn't trigger `onChange` after mounting or on a gamut switch", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const color = { l: 0.6, a: -0.1, b: 0.05 };
     const { rerender } = render(<OklabColorPicker color={color} onChange={handleChange} />);
     rerender(<OklabColorPicker color={color} gamut="p3" onChange={handleChange} />);
@@ -145,7 +149,7 @@ describe("pickers", () => {
   });
 
   it("Emits an OKLab color after a mouse interaction", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = render(
       <OklabColorPicker color={{ l: 0.6, a: -0.1, b: 0.05 }} onChange={handleChange} />
     );
@@ -161,7 +165,7 @@ describe("pickers", () => {
   });
 
   it("Keeps the hue of a grey on a gamut switch", () => {
-    const handleChange = jest.fn((color) => color);
+    const handleChange = vi.fn((color) => color);
     const { container, rerender } = render(
       <OklabColorPicker color={{ l: 0.6, a: -0.1, b: 0.05 }} onChange={handleChange} />
     );
@@ -178,7 +182,7 @@ describe("pickers", () => {
   });
 
   it("Keeps the alpha in `alpha`, not in the `a` axis", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = render(
       <OklabaColorPicker color={{ l: 0.6, a: -0.1, b: 0.05, alpha: 1 }} onChange={handleChange} />
     );
@@ -189,7 +193,7 @@ describe("pickers", () => {
   });
 
   it("Emits OKLab strings", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = render(
       <OklabStringColorPicker color="oklab(0.6 -0.1 0.05)" onChange={handleChange} />
     );
@@ -197,7 +201,7 @@ describe("pickers", () => {
     expect(handleChange.mock.calls[0][0]).toMatch(/^oklab\([\d.]+ -?[\d.]+ -?[\d.]+\)$/);
 
     cleanup();
-    const handleAlpha = jest.fn();
+    const handleAlpha = vi.fn();
     const result = render(
       <OklabaStringColorPicker color="oklab(0.6 -0.1 0.05 / 1)" onChange={handleAlpha} />
     );

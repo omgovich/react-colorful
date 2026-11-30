@@ -90,7 +90,7 @@ const Demo = () => {
         </HeaderContent>
       </Header>
 
-      {process.env.NODE_ENV === "development" && <DevTools />}
+      {import.meta.env.DEV && <DevTools />}
     </div>
   );
 };

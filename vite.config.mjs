@@ -1,0 +1,32 @@
+import { defineConfig } from "vite";
+
+// The library imports its stylesheet as a string (`import styles from "../css/styles.css"`),
+// which microbundle's `--css inline` provides in the build. `?inline` does the same in Vite.
+const cssAsString = {
+  name: "css-as-string",
+  enforce: "pre",
+  async resolveId(source, importer, options) {
+    if (!source.endsWith(".css")) return null;
+    const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+    return resolved && { ...resolved, id: `${resolved.id}?inline` };
+  },
+};
+
+// `src/index.ts` re-exports the color types with a plain `export { ... } from "./types"`. Vite
+// compiles one file at a time and can't tell those names are types, so the browser would look for
+// them at runtime. Mark the re-export as type-only for the demo; the source stays as it is.
+const typeOnlyReexports = {
+  name: "type-only-reexports",
+  enforce: "pre",
+  transform(code, id) {
+    if (!id.endsWith("/src/index.ts")) return null;
+    return code.replace(/export (\{[^}]*\} from "\.\/types")/g, "export type $1");
+  },
+};
+
+export default defineConfig({
+  root: "demo/src",
+  publicDir: false,
+  plugins: [cssAsString, typeOnlyReexports],
+  oxc: { jsx: { runtime: "classic" } },
+});

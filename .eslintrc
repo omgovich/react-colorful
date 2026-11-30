@@ -3,7 +3,6 @@
   "env": {
     "browser": true,
     "es6": true,
-    "jest": true,
     "node": true
   },
   "parser": "@typescript-eslint/parser",
@@ -27,6 +26,17 @@
     }
   },
   "overrides": [
+    {
+      "files": ["tests/**"],
+      "globals": {
+        "describe": "readonly",
+        "it": "readonly",
+        "expect": "readonly",
+        "beforeEach": "readonly",
+        "afterEach": "readonly",
+        "vi": "readonly"
+      }
+    },
     {
       "files": ["*.js"],
       "rules": {

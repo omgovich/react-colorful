@@ -6,10 +6,10 @@
 - **Lint:** `npm run lint`
 - **Type check:** `npm run check-types`
 - **Test (with coverage):** `npm run test`
-- **Test single file:** `npx jest tests/utils.test.js`
-- **Test single case:** `npx jest tests/components.test.js -t "HexColorPicker"`
+- **Test single file:** `npx vitest run tests/utils.test.js`
+- **Test single case:** `npx vitest run tests/components.test.jsx -t "Works with no props"` (`-t` matches test names)
 - **Bundle size check:** `npm run size` (per-picker budgets live in the `size-limit` section of package.json)
-- **Demo dev server:** `npm run start-demo`
+- **Demo dev server:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network
 
 ## Key constraint: bundle size
 
@@ -58,7 +58,7 @@ Releases are automated with [Changesets](https://changesets.dev) and `.github/wo
 
 ## Testing
 
-Tests use `@testing-library/react` with `jest-esm-jsx-transform` for JSX in `.js` test files. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.js` for both.
+Tests run on Vitest (`vitest.config.mjs`, jsdom, Jest-style globals plus `vi`) with `@testing-library/react`. Test files with JSX are `.jsx`. CSS imports resolve to `tests/__mocks__/styles.css.mock.ts`, which keeps snapshots free of the stylesheet. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.jsx` for both.
 
 ## Code style
 

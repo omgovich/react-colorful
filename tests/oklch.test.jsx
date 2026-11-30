@@ -25,7 +25,11 @@ afterEach(cleanup);
 class FakeMouseEvent extends MouseEvent {
   constructor(type, values = {}) {
     super(type, { buttons: 1, bubbles: true, ...values });
-    Object.assign(this, { pageX: values.pageX || 0, pageY: values.pageY || 0 });
+    // jsdom's `pageX` and `pageY` are getters: shadow them with own properties
+    Object.defineProperties(this, {
+      pageX: { value: values.pageX || 0 },
+      pageY: { value: values.pageY || 0 },
+    });
   }
 }
 
@@ -437,7 +441,7 @@ describe("pickers", () => {
 
   it("Gives the hook the same color model on every render", () => {
     // A new model is a new gamut to the hook: it would redraw the color on every render
-    const spy = jest.spyOn(manipulation, "useColorManipulation");
+    const spy = vi.spyOn(manipulation, "useColorManipulation");
     const color = { l: 0.6, c: 0.1, h: 145 };
     const { rerender } = render(<OklchColorPicker color={color} />);
     rerender(<OklchColorPicker color={{ ...color }} />);
@@ -462,13 +466,13 @@ describe("pickers", () => {
   });
 
   it("Doesn't trigger `onChange` after mounting, even for a color outside the gamut", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     render(<OklchColorPicker color={{ l: 0.6, c: 0.4, h: 145 }} onChange={handleChange} />);
     expect(handleChange).not.toHaveBeenCalled();
   });
 
   it("Doesn't trigger `onChange` when the gamut changes", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const color = { l: 0.6, c: 0.15, h: 145 };
     const { rerender } = render(<OklchColorPicker color={color} onChange={handleChange} />);
     rerender(<OklchColorPicker color={color} gamut="p3" onChange={handleChange} />);
@@ -477,7 +481,7 @@ describe("pickers", () => {
 
   it("Keeps the picked color when the gamut changes and the parent doesn't pass it back", () => {
     for (const color of [undefined, "oklch(0.5 0.1 30)"]) {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
       const { container, rerender } = render(
         <OklchStringColorPicker color={color} onChange={handleChange} />
       );
@@ -492,7 +496,7 @@ describe("pickers", () => {
   });
 
   it("Keeps the picked color of an object picker with no `color` prop on a gamut switch", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container, rerender } = render(<OklchColorPicker onChange={handleChange} />);
     fireEvent(square(container), new FakeMouseEvent("mousedown", { pageX: 30, pageY: 30 }));
     const picked = handleChange.mock.calls[0][0];
@@ -504,7 +508,7 @@ describe("pickers", () => {
   });
 
   it("Keeps saturation and value when the hue moves", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const color = { l: 0.6, c: 0.1, h: 145 };
     const { container } = render(<OklchColorPicker color={color} onChange={handleChange} />);
     const hue = container.querySelector(".react-colorful__hue .react-colorful__interactive");
@@ -534,16 +538,17 @@ describe("pickers", () => {
 
     rerender(<OklchColorPicker color={color} gamut="p3" />);
 
+    // jsdom, like browsers, keeps 6 significant digits of a CSS value
     expect(parseFloat(pointer(container, "saturation").left)).toBeCloseTo(
       100 * oklchToOkhsv(0.6, 0.15, 145, "p3")[0],
-      5
+      3
     );
     expect(document.activeElement).toBe(square(container));
   });
 
   it("Keeps dragging and calls `onChangeEnd` when the gamut changes mid-drag", () => {
-    const handleChange = jest.fn();
-    const handleChangeEnd = jest.fn();
+    const handleChange = vi.fn();
+    const handleChangeEnd = vi.fn();
     const color = "oklch(0.6 0.1 145)";
     const props = { color, onChange: handleChange, onChangeEnd: handleChangeEnd };
     const { container, rerender } = render(<OklchStringColorPicker {...props} />);
@@ -560,7 +565,7 @@ describe("pickers", () => {
   });
 
   it("Calls `onChangeEnd` when the gamut changes right before the release", () => {
-    const handleChangeEnd = jest.fn();
+    const handleChangeEnd = vi.fn();
     const props = { color: "oklch(0.6 0.1 145)", onChangeEnd: handleChangeEnd };
     const { container, rerender } = render(<OklchStringColorPicker {...props} />);
 
@@ -572,7 +577,7 @@ describe("pickers", () => {
   });
 
   it("Changes hue and alpha with arrow keys", () => {
-    const handleChange = jest.fn((color) => color);
+    const handleChange = vi.fn((color) => color);
     const { container } = render(
       <OklchaStringColorPicker color="oklch(0.6 0 145 / 1)" onChange={handleChange} />
     );
@@ -589,7 +594,7 @@ describe("pickers", () => {
   });
 
   it("Keeps the saturation of black on a gamut switch", () => {
-    const handleChange = jest.fn((color) => color);
+    const handleChange = vi.fn((color) => color);
     const { container, rerender } = render(
       <OklchColorPicker color={{ l: 0.6, c: 0.1, h: 145 }} onChange={handleChange} />
     );
@@ -605,7 +610,7 @@ describe("pickers", () => {
   });
 
   it("Writes the right end of the hue slider as 0 and keeps the pointer there", () => {
-    const handleChange = jest.fn((color) => color);
+    const handleChange = vi.fn((color) => color);
     const { container, rerender } = render(
       <OklchStringColorPicker color="oklch(0.6 0 350)" onChange={handleChange} />
     );
@@ -626,7 +631,7 @@ describe("pickers", () => {
   });
 
   it("Emits an OKLCH color in the gamut after a mouse interaction", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = render(
       <OklchColorPicker color={{ l: 0.6, c: 0.1, h: 145 }} onChange={handleChange} />
     );
@@ -645,7 +650,7 @@ describe("pickers", () => {
 
   it("Lets P3 reach a higher chroma", () => {
     const pick = (gamut) => {
-      const handleChange = jest.fn();
+      const handleChange = vi.fn();
       const { container } = render(
         <OklchStringColorPicker color="oklch(0.6 0.1 145)" gamut={gamut} onChange={handleChange} />
       );
@@ -658,7 +663,7 @@ describe("pickers", () => {
   });
 
   it("Changes saturation and value with arrow keys", () => {
-    const handleChange = jest.fn((color) => color);
+    const handleChange = vi.fn((color) => color);
     const { container } = render(
       <OklchStringColorPicker color="oklch(0.6 0 200)" onChange={handleChange} />
     );
@@ -676,7 +681,7 @@ describe("pickers", () => {
   });
 
   it("Changes alpha", () => {
-    const handleChange = jest.fn();
+    const handleChange = vi.fn();
     const { container } = render(
       <OklchaStringColorPicker color="oklch(0.6 0.1 145 / 1)" onChange={handleChange} />
     );
