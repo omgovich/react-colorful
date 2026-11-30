@@ -12,9 +12,21 @@ const cssAsString = {
   },
 };
 
+// `src/index.ts` re-exports the color types with a plain `export { ... } from "./types"`. Vite
+// compiles one file at a time and can't tell those names are types, so the browser would look for
+// them at runtime. Mark the re-export as type-only for the demo; the source stays as it is.
+const typeOnlyReexports = {
+  name: "type-only-reexports",
+  enforce: "pre",
+  transform(code, id) {
+    if (!id.endsWith("/src/index.ts")) return null;
+    return code.replace(/export (\{[^}]*\} from "\.\/types")/g, "export type $1");
+  },
+};
+
 export default defineConfig({
   root: "demo/src",
   publicDir: false,
-  plugins: [cssAsString],
+  plugins: [cssAsString, typeOnlyReexports],
   oxc: { jsx: { runtime: "classic" } },
 });
