@@ -1,5 +1,5 @@
 import { round } from "./round";
-import { RAD, cusp, maxChroma } from "./oklchGamut";
+import { RAD, cusp, okhsvToOklch } from "./okhsv";
 import { oklchString } from "./oklch";
 import { OklchGamut } from "../types";
 
@@ -47,11 +47,11 @@ const splitByCurvature = <V>(
   return [points, values];
 };
 
-// Where each layer of the square is fully opaque, as a share of the maximal chroma.
-// Browsers blend layers in the display's gamma space, not in OKLab, so the square is drawn
-// piecewise between these chromas; the pieces crowd towards the vivid edge, where that space
-// bends the most. Max measured error: ΔE_OK ≈ 0.0044 in sRGB and P3
-const LAYER_SHARES = [0, 0.36, 0.64, 0.84, 0.96, 1];
+// The saturations where the layers of the square are fully opaque. Browsers blend layers in the
+// display's gamma space, not in OKLab, so the square is drawn piecewise between these columns;
+// the pieces crowd towards the vivid edge, where that space bends the most. Max error of the
+// blend: ΔE_OK ≈ 0.0041
+const LAYER_SATURATIONS = [0, 0.2, 0.5, 0.77, 0.91, 0.98, 1];
 
 /** One layer of the square: its gradient, and the mask it fades in by (none for the first one) */
 export interface SquareLayer {
@@ -63,35 +63,54 @@ export interface SquareLayer {
 const layerCache: Partial<Record<OklchGamut, { hue: number; layers: SquareLayer[] }>> = {};
 
 /**
- * The square's layers at a hue. Each one is a vertical gradient from white to black at a share
- * of the edge's chroma, with stops that follow the gamut edge closely enough that a straight line
- * between two stops is never more than 0.0004 of chroma off the edge. It fades in from the left
- * where the previous layer is fully opaque
+ * The square's layers at a hue. Each one is a column of the square: a vertical gradient from its
+ * top color to black, with stops close enough that the gradient is never more than ΔE_OK 0.001 off
+ * the column. It fades in from the left where the previous layer is fully opaque
  */
 export const squareLayers = (h: number, gamut: OklchGamut): SquareLayer[] => {
   const cached = layerCache[gamut];
   if (cached && cached.hue === h) return cached.layers;
 
-  // `y` goes down the square, from white (0) to black (1); `edges` are the chromas of the edge
-  const [ys, edges] = splitByCurvature(
-    (y) => maxChroma(1 - y, h, gamut),
-    (a, b) => Math.abs(a - b),
-    lerp,
-    0.0004
-  );
+  const layers = LAYER_SATURATIONS.map((s, i) => {
+    // `y` goes down the square, from value 1 to 0. A column is a straight line in OKLab from its
+    // top color to black, so lightness and chroma alone measure how far the gradient is off
+    const [ys, colors] = splitByCurvature<number[]>(
+      (y) => okhsvToOklch(h, s, 1 - y, gamut),
+      (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+      (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)],
+      0.001
+    );
 
-  const layers = LAYER_SHARES.map((share, i) => {
-    const stops = ys.map((y, j) => `${oklchString(1 - y, edges[j] * share, h)} ${percent(y)}`);
+    const stops = ys.map((y, j) => `${oklchString(colors[j][0], colors[j][1], h)} ${percent(y)}`);
     const background = `linear-gradient(to bottom in oklab, ${stops.join(", ")})`;
     if (!i) return { background };
 
-    const from = percent(LAYER_SHARES[i - 1]);
-    const mask = `linear-gradient(to right, transparent ${from}, #000 ${percent(share)})`;
+    const from = percent(LAYER_SATURATIONS[i - 1]);
+    const mask = `linear-gradient(to right, transparent ${from}, #000 ${percent(s)})`;
     return { background, mask };
   });
 
   layerCache[gamut] = { hue: h, layers };
   return layers;
+};
+
+/**
+ * The most vivid color of a hue at a lightness: on the edge of the gamut, which runs from white
+ * to the cusp along the top of the square and from the cusp straight to black down its right side
+ */
+const edgeChroma = (l: number, h: number, gamut: OklchGamut): number => {
+  const [cuspL, cuspC] = cusp(h, gamut);
+  if (l <= cuspL) return (l * cuspC) / cuspL;
+
+  // Along the top, the lightness falls from 1 (white, s = 0) to the cusp's (s = 1)
+  let lo = 0;
+  let hi = 1;
+  for (let step = 0; step < 30; step++) {
+    const mid = (lo + hi) / 2;
+    if (okhsvToOklch(h, mid, 1, gamut)[0] > l) lo = mid;
+    else hi = mid;
+  }
+  return okhsvToOklch(h, lo, 1, gamut)[1];
 };
 
 // The hue bar's lightness is sampled every 4°: 90 samples around the circle
@@ -136,7 +155,7 @@ export const hueColor = (h: number, gamut: OklchGamut): [number, number] => {
   const t = (((h % 360) + 360) % 360) / HUE_STEP;
   const i = Math.floor(t);
   const l = lerp(table[i], table[(i + 1) % HUE_SAMPLES], t - i);
-  return [l, maxChroma(l, h, gamut)];
+  return [l, edgeChroma(l, h, gamut)];
 };
 
 // The color of the hue bar at `t` (0 to 1) as OKLab, for measuring distances

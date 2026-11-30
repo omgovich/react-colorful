@@ -6,14 +6,14 @@ import {
   equalOklchString,
   formatOklcha,
   parseOklcha,
-  oklchaToInternal,
-  internalToOklcha,
+  oklchaToOkhsva,
+  okhsvaToOklcha,
 } from "../utils/oklch";
 
 const colorModel: GamutColorModel<string> = {
   defaultColor: "oklch(0 0 0 / 1)",
-  toInternal: (color, gamut, previous) => oklchaToInternal(parseOklcha(color), gamut, previous),
-  fromInternal: (internal, gamut) => formatOklcha(internalToOklcha(internal, gamut)),
+  toInternal: (color, gamut, previous) => oklchaToOkhsva(parseOklcha(color), gamut, previous),
+  fromInternal: (okhsva, gamut) => formatOklcha(okhsvaToOklcha(okhsva, gamut)),
   equal: equalOklchString,
 };
 

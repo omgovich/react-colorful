@@ -7,15 +7,15 @@ import {
   OklchStringColorPicker,
   OklchaStringColorPicker,
 } from "../src";
-import { cusp, inGamut, maxChroma } from "../src/utils/oklchGamut";
+import { cusp, linearRgb, okhsvToOklch, oklchToOkhsv } from "../src/utils/okhsv";
 import { hueColor, hueGradient, squareLayers } from "../src/utils/oklchGradients";
 import {
   equalOklchString,
   formatOklch,
   formatOklcha,
-  oklchaToInternal,
+  oklchaToOkhsva,
   parseOklcha,
-  internalToOklcha,
+  okhsvaToOklcha,
 } from "../src/utils/oklch";
 
 afterEach(cleanup);
@@ -38,154 +38,160 @@ Object.defineProperties(HTMLElement.prototype, {
 // A deterministic stand-in for `Math.random`
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
-describe("gamut", () => {
-  it("Keeps white and black in both gamuts", () => {
+const RAD = Math.PI / 180;
+
+// How far an OKLCH color is outside the gamut: the worst linear channel past 0 or 1
+const outside = (l, c, h, gamut) =>
+  Math.max(
+    0,
+    ...linearRgb(l, c * Math.cos(h * RAD), c * Math.sin(h * RAD), gamut).map((x) =>
+      Math.max(-x, x - 1)
+    )
+  );
+
+// Next to sRGB blue the square steps over a dip in the gamut (see `cuspSaturation`)
+const tolerance = (h, gamut) => (gamut === "srgb" && h > 262 && h < 266 ? 2e-3 : 1e-9);
+
+describe("okhsv", () => {
+  it("Puts white, greys and black on the left and at the bottom", () => {
     for (const gamut of ["srgb", "p3"]) {
-      expect(inGamut(1, 0, 0, gamut)).toBe(true);
-      expect(inGamut(0, 0, 0, gamut)).toBe(true);
-      expect(maxChroma(1, 90, gamut)).toBe(0);
-      expect(maxChroma(0, 90, gamut)).toBe(0);
+      expect(okhsvToOklch(90, 0, 1, gamut)[0]).toBeCloseTo(1, 12);
+      expect(okhsvToOklch(90, 0, 1, gamut)[1]).toBe(0);
+      expect(okhsvToOklch(90, 0.7, 0, gamut)).toEqual([0, 0]);
+      expect(okhsvToOklch(90, 0, 0.5, gamut)[1]).toBe(0);
     }
-    // Just below white the P3 gamut is a sliver, not nothing
-    expect(maxChroma(0.99999998, 90, "p3")).toBeGreaterThan(0);
   });
 
-  it("Finds the sRGB primaries at the cusps of their hues", () => {
-    // #f00 is oklch(0.62796 0.25768 29.234)
-    const [l, c] = cusp(29.234, "srgb");
-    expect(l).toBeCloseTo(0.628, 2);
-    expect(c).toBeCloseTo(0.2577, 3);
+  it("Puts the most vivid color of a hue in the top right corner", () => {
+    for (const gamut of ["srgb", "p3"]) {
+      for (let h = 0; h < 360; h += 15) {
+        const [l, c] = okhsvToOklch(h, 1, 1, gamut);
+        expect(l).toBeCloseTo(cusp(h, gamut)[0], 10);
+        expect(c).toBeCloseTo(cusp(h, gamut)[1], 10);
+      }
+    }
+    // The sRGB primaries and secondaries: #f00, #ff0, #0f0, #0ff, #00f, #f0f
+    for (const [l, c, h] of [
+      [0.62796, 0.25768, 29.234],
+      [0.96798, 0.21101, 109.769],
+      [0.86644, 0.29483, 142.495],
+      [0.9054, 0.15455, 194.769],
+      [0.45201, 0.31321, 264.052],
+      [0.70167, 0.32249, 328.363],
+    ]) {
+      expect(cusp(h, "srgb")[0]).toBeCloseTo(l, 4);
+      expect(cusp(h, "srgb")[1]).toBeCloseTo(c, 4);
+    }
   });
 
   it("Reaches further in P3 than in sRGB", () => {
-    expect(maxChroma(0.6, 145, "p3")).toBeGreaterThan(maxChroma(0.6, 145, "srgb"));
+    expect(okhsvToOklch(145, 1, 1, "p3")[1]).toBeGreaterThan(okhsvToOklch(145, 1, 1, "srgb")[1]);
   });
 
-  // The OKLCH coordinates of an sRGB color given as 0..255 channels
-  const fromRgb = (...rgb) => {
-    const [r, g, b] = rgb.map((x) =>
-      (x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-    );
-    const l_ = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-    const m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-    const s_ = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
-    const bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
-    const l = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
-    return [l, Math.hypot(a, bb), ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360];
-  };
+  it("Reaches every color of the gamut, and turns it back to the same color", () => {
+    const next = random(42);
+    for (let i = 0; i < 3000; i++) {
+      const gamut = i % 2 ? "p3" : "srgb";
+      const [l, c, h] = [next(), next() * 0.4, next() * 360];
+      if (outside(l, c, h, gamut) > 1e-12) continue;
+
+      const [s, v] = oklchToOkhsv(l, c, h, gamut);
+      expect(s).toBeGreaterThanOrEqual(0);
+      expect(s).toBeLessThanOrEqual(1 + 1e-9);
+      expect(v).toBeLessThanOrEqual(1 + 1e-9);
+
+      const [l2, c2] = okhsvToOklch(h, s, v, gamut);
+      expect(l2).toBeCloseTo(l, 9);
+      expect(c2).toBeCloseTo(c, 9);
+    }
+  });
 
   it("Reaches pure blue and the whole #0000xx axis", () => {
-    // Past the first exit the red channel dips below 0 by under 0.0007 and comes back
-    for (let blue = 8; blue <= 255; blue += 8) {
-      const [l, c, h] = fromRgb(0, 0, blue);
-      expect(maxChroma(l, h, "srgb")).toBeGreaterThan(c - 2e-4);
+    // The right side of the square: straight from the cusp to black
+    const [l, c] = cusp(264.052, "srgb");
+    for (let v = 0.05; v <= 1; v += 0.05) {
+      const [lv, cv] = okhsvToOklch(264.052, 1, v, "srgb");
+      expect(cv / lv).toBeCloseTo(c / l, 9);
+    }
+    expect(l).toBeCloseTo(0.452, 3);
+    expect(c).toBeCloseTo(0.3132, 4);
+  });
+
+  it("Keeps the whole square in the gamut", () => {
+    for (const gamut of ["srgb", "p3"]) {
+      for (let h = 0; h < 360; h += 1.5)
+        for (let s = 0; s <= 1; s += 0.1)
+          for (let v = 0; v <= 1; v += 0.1) {
+            const [l, c] = okhsvToOklch(h, s, v, gamut);
+            expect(outside(l, c, h, gamut)).toBeLessThanOrEqual(tolerance(h, gamut));
+          }
     }
   });
 
-  it("Reaches every color of the sRGB cube", () => {
-    for (let r = 0; r < 256; r += 15)
-      for (let g = 0; g < 256; g += 15)
-        for (let b = 0; b < 256; b += 15) {
-          const [l, c, h] = fromRgb(r, g, b);
-          if (l > 0 && l < 1) expect(maxChroma(l, h, "srgb")).toBeGreaterThan(c - 2e-4);
-        }
-  });
-
-  it("Puts known sRGB colors inside the gamut, and its corners on the edge", () => {
-    // Pairs from colord's tests: oklch() → HEX
-    for (const [l, c, h] of [
-      [1, 0, 0], // #ffffff
-      [0.2684, 0.0383, 64.93], // #332211
-      [0.51975, 0.17686, 142.495], // #008000
-    ]) {
-      expect(inGamut(l, c, h, "srgb", 1e-3)).toBe(true);
-    }
-    // colord clips this one to #0069c7: it's past the sRGB edge (0.1145 at this l and h)
-    expect(inGamut(0.5, 0.2, 240, "srgb")).toBe(false);
-    // #ff0000 is a corner of the RGB cube, so it sits right on the edge
-    expect(maxChroma(0.62796, 29.234, "srgb")).toBeCloseTo(0.25768, 3);
-  });
-
-  it("Keeps the edge of dark cyans on the gamut", () => {
-    // A dark color's channels are tiny: nothing of the gamut lies past the first exit here
-    const edge = maxChroma(0.07, 212, "srgb");
-    expect(inGamut(0.07, edge, 212, "srgb")).toBe(true);
-    expect(inGamut(0.07, edge + 1e-4, 212, "srgb")).toBe(false);
-  });
-
-  it("Moves the edge smoothly with the hue, even by the blue dip", () => {
-    for (const l of [0.1, 0.27, 0.452]) {
-      for (let h = 263.5; h < 264.8; h += 0.001) {
-        expect(Math.abs(maxChroma(l, h + 0.001, "srgb") - maxChroma(l, h, "srgb"))).toBeLessThan(
-          0.002
-        );
-      }
-    }
-  });
-
-  it("Keeps every chroma up to the edge in the gamut", () => {
-    const next = random(42);
-    for (let i = 0; i < 300; i++) {
-      const gamut = i % 2 ? "p3" : "srgb";
-      const l = next();
-      // Every tenth hue sits by the blue dip
-      const h = i % 10 ? next() * 360 : 263.5 + next();
-      const edge = maxChroma(l, h, gamut);
-      // Strictly inside, except for the blues of the dip: within 0.002 of a channel there
-      const tolerance = h > 263 && h < 265 && gamut === "srgb" ? 2e-3 : 0;
-      for (let t = 0; t <= 1; t += 0.05)
-        expect(inGamut(l, edge * t, h, gamut, tolerance)).toBe(true);
-      if (edge > 0 && !tolerance) expect(inGamut(l, edge + 1e-3, h, gamut)).toBe(false);
+  it("Moves the cusp smoothly with the hue, even by the blue corner", () => {
+    for (let h = 263.5; h < 264.8; h += 0.001) {
+      const [l1, c1] = cusp(h, "srgb");
+      const [l2, c2] = cusp(h + 0.001, "srgb");
+      expect(Math.hypot(l2 - l1, c2 - c1)).toBeLessThan(0.002);
     }
   });
 });
 
-describe("internal color", () => {
+describe("Okhsva", () => {
   it("Reopens every color it emits at the same spot", () => {
     const next = random(7);
     for (let i = 0; i < 1000; i++) {
       const gamut = i % 2 ? "p3" : "srgb";
-      // Every tenth hue sits by the blue dip of sRGB
+      // Every tenth hue sits by the blue corner of sRGB
       const h = i % 10 ? next() * 360 : 263.5 + next();
-      const color = internalToOklcha({ l: next(), x: next(), h, a: next() }, gamut);
+      const color = okhsvaToOklcha({ h, s: next(), v: next(), a: next() }, gamut);
 
-      expect(inGamut(color.l, color.c, color.h, gamut, 2e-3)).toBe(true);
-      expect(color.c).toBeLessThanOrEqual(maxChroma(color.l, color.h, gamut));
-      expect(internalToOklcha(oklchaToInternal(color, gamut), gamut)).toEqual(color);
+      expect(outside(color.l, color.c, color.h, gamut)).toBeLessThanOrEqual(
+        tolerance(h, gamut) + 1e-5
+      );
+      expect(okhsvaToOklcha(oklchaToOkhsva(color, gamut), gamut)).toEqual(color);
     }
   });
 
   it("Keeps pure blue as it is", () => {
     const color = { l: 0.452, c: 0.3132, h: 264.05, a: 1 };
-    expect(internalToOklcha(oklchaToInternal(color, "srgb"), "srgb")).toEqual(color);
+    expect(okhsvaToOklcha(oklchaToOkhsva(color, "srgb"), "srgb")).toEqual(color);
   });
 
   it("Turns NaN into 0", () => {
-    expect(oklchaToInternal({ l: NaN, c: NaN, h: NaN, a: 1 }, "srgb")).toEqual({
-      l: 0,
-      x: 0,
+    expect(oklchaToOkhsva({ l: NaN, c: NaN, h: NaN, a: 1 }, "srgb")).toEqual({
       h: 0,
+      s: 0,
+      v: 0,
       a: 1,
     });
   });
 
   it("Shows a color outside the gamut at the edge", () => {
-    expect(oklchaToInternal({ l: 0.6, c: 0.4, h: 145, a: 1 }, "srgb").x).toBe(1);
+    expect(oklchaToOkhsva({ l: 0.6, c: 0.4, h: 145, a: 1 }, "srgb").s).toBe(1);
   });
 
   it("Keeps the hue of a grey color", () => {
-    expect(oklchaToInternal({ l: 0.5, c: 0, h: 200, a: 1 }, "srgb")).toEqual({
-      l: 0.5,
-      x: 0,
-      h: 200,
-      a: 1,
-    });
+    const okhsva = oklchaToOkhsva({ l: 0.5, c: 0, h: 200, a: 1 }, "srgb");
+    expect(okhsva.h).toBe(200);
+    expect(okhsva.s).toBe(0);
+    expect(okhsvaToOklcha(okhsva, "srgb")).toEqual({ l: 0.5, c: 0, h: 200, a: 1 });
+  });
+
+  it("Keeps the saturation of black from the previous color", () => {
+    const previous = { h: 30, s: 0.7, v: 0.5, a: 1 };
+    expect(oklchaToOkhsva({ l: 0, c: 0, h: 30, a: 1 }, "srgb", previous).s).toBe(0.7);
+    expect(oklchaToOkhsva({ l: 0, c: 0, h: 30, a: 1 }, "srgb").s).toBe(0);
   });
 
   it("Emits no chroma at black and white", () => {
-    expect(internalToOklcha({ l: 1, x: 0.8, h: 30, a: 1 }, "srgb").c).toBe(0);
-    expect(internalToOklcha({ l: 0, x: 0.8, h: 30, a: 1 }, "p3").c).toBe(0);
+    expect(okhsvaToOklcha({ h: 30, s: 0.8, v: 0, a: 1 }, "srgb")).toEqual({
+      l: 0,
+      c: 0,
+      h: 30,
+      a: 1,
+    });
+    expect(okhsvaToOklcha({ h: 30, s: 0, v: 1, a: 1 }, "p3")).toEqual({ l: 1, c: 0, h: 30, a: 1 });
   });
 });
 
@@ -228,31 +234,40 @@ describe("strings", () => {
 });
 
 describe("drawing", () => {
-  it("Draws the square as six masked layers", () => {
-    const shares = [0, 0.36, 0.64, 0.84, 0.96, 1];
+  it("Draws the square as seven masked columns", () => {
+    const saturations = [0, 0.2, 0.5, 0.77, 0.91, 0.98, 1];
     for (const [h, gamut] of [
       [260, "srgb"],
       [145, "p3"],
     ]) {
       const layers = squareLayers(h, gamut);
-      expect(layers).toHaveLength(6);
+      expect(layers).toHaveLength(7);
       layers.forEach(({ background: layer }, i) => {
         expect(layer).toMatch(/^linear-gradient\(to bottom in oklab, /);
         const stops = [...layer.matchAll(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\) ([\d.]+)%/g)];
         expect(stops.length).toBeGreaterThan(10);
-        // Each stop is the layer's share of the edge at that lightness, top to bottom
+        // Each stop is the column's color at that value, top to bottom
         for (const [, l, c, hue, y] of stops) {
-          expect(Number(l)).toBeCloseTo(1 - y / 100, 4);
-          expect(Number(c)).toBeCloseTo(shares[i] * maxChroma(Number(l), h, gamut), 4);
+          const [el, ec] = okhsvToOklch(h, saturations[i], 1 - y / 100, gamut);
+          expect(Math.hypot(l - el, c - ec)).toBeLessThan(1e-4);
           expect(Number(hue)).toBe(h);
+        }
+        // Between two stops the browser draws a straight line in OKLab: it stays on the column
+        const points = stops.map(([, l, c, , y]) => [y / 100, Number(l), Number(c)]);
+        for (let y = 0.005; y < 1; y += 0.01) {
+          const k = points.findIndex(([position]) => position >= y);
+          const [[y0, l0, c0], [y1, l1, c1]] = [points[k - 1], points[k]];
+          const t = (y - y0) / (y1 - y0);
+          const [el, ec] = okhsvToOklch(h, saturations[i], 1 - y, gamut);
+          expect(Math.hypot(l0 + t * (l1 - l0) - el, c0 + t * (c1 - c0) - ec)).toBeLessThan(0.0015);
         }
       });
     }
     // Each layer fades in where the previous one is fully opaque
     const masks = squareLayers(260, "srgb").map((layer) => layer.mask);
     expect(masks[0]).toBeUndefined();
-    expect(masks[1]).toBe("linear-gradient(to right, transparent 0%, #000 36%)");
-    expect(masks[5]).toBe("linear-gradient(to right, transparent 96%, #000 100%)");
+    expect(masks[1]).toBe("linear-gradient(to right, transparent 0%, #000 20%)");
+    expect(masks[6]).toBe("linear-gradient(to right, transparent 98%, #000 100%)");
   });
 
   it("Draws the hue bar without steps", () => {
@@ -300,6 +315,16 @@ describe("drawing", () => {
 describe("pickers", () => {
   const square = (container) =>
     container.querySelector(".react-colorful__saturation .react-colorful__interactive");
+
+  const pointer = (container, control) =>
+    container.querySelector(`.react-colorful__${control}-pointer`).style;
+
+  // Where the square's pointer of a P3 picker should show a color
+  const expectPointerAt = (container, { l, c, h }) => {
+    const [saturation, value] = oklchToOkhsv(l, c, h, "p3");
+    expect(parseFloat(pointer(container, "saturation").left)).toBeCloseTo(100 * saturation, 1);
+    expect(parseFloat(pointer(container, "saturation").top)).toBeCloseTo(100 * (1 - value), 1);
+  };
 
   it("Gives the hook the same color model on every render", () => {
     // A new model is a new gamut to the hook: it would redraw the color on every render
@@ -351,11 +376,8 @@ describe("pickers", () => {
       const picked = parseOklcha(handleChange.mock.calls[0][0]);
 
       rerender(<OklchStringColorPicker color={color} gamut="p3" onChange={handleChange} />);
-      // Moving the hue keeps the lightness: the color wasn't reset to `color` or black
-      const hue = container.querySelector(".react-colorful__hue .react-colorful__interactive");
-      fireEvent(hue, new FakeMouseEvent("mousedown", { pageX: 55, pageY: 0 }));
-
-      expect(parseOklcha(handleChange.mock.calls[1][0]).l).toBe(picked.l);
+      // The pointer still shows the picked color: it wasn't reset to `color` or black
+      expectPointerAt(container, picked);
       cleanup();
     }
   });
@@ -367,12 +389,12 @@ describe("pickers", () => {
     const picked = handleChange.mock.calls[0][0];
 
     rerender(<OklchColorPicker gamut="p3" onChange={handleChange} />);
-    // Still at the picked lightness, not back at the default black
-    expect(parseFloat(pointer(container, "saturation").top)).toBeCloseTo(100 * (1 - picked.l), 3);
+    // Still the picked color, not back at the default black
+    expectPointerAt(container, picked);
     expect(handleChange).toHaveBeenCalledTimes(1);
   });
 
-  it("Keeps lightness and the share of chroma when the hue moves", () => {
+  it("Keeps saturation and value when the hue moves", () => {
     const handleChange = jest.fn();
     const color = { l: 0.6, c: 0.1, h: 145 };
     const { container } = render(<OklchColorPicker color={color} onChange={handleChange} />);
@@ -380,27 +402,18 @@ describe("pickers", () => {
 
     fireEvent(hue, new FakeMouseEvent("mousedown", { pageX: 55, pageY: 0 }));
 
-    const share = 0.1 / maxChroma(0.6, 145, "srgb");
+    const okhsva = oklchaToOkhsva({ ...color, a: 1 }, "srgb");
+    const { l, c, h } = okhsvaToOklcha({ ...okhsva, h: 180 }, "srgb");
     expect(handleChange).toHaveBeenCalledTimes(1);
-    expect(handleChange.mock.calls[0][0]).toEqual({
-      l: 0.6,
-      c: Math.round(share * maxChroma(0.6, 180, "srgb") * 1e5) / 1e5,
-      h: 180,
-    });
+    expect(handleChange.mock.calls[0][0]).toEqual({ l, c, h });
   });
 
-  const pointer = (container, control) =>
-    container.querySelector(`.react-colorful__${control}-pointer`).style;
-
   it("Places the pointers", () => {
-    const edge = maxChroma(0.75, 145, "srgb");
-    const { container } = render(
-      <OklchaColorPicker color={{ l: 0.75, c: edge / 2, h: 90, a: 0.3 }} />
-    );
-    // The hue moved to 90 only after the render: the pointer is at the color's own hue
+    const color = okhsvaToOklcha({ h: 90, s: 0.5, v: 0.75, a: 0.3 }, "srgb");
+    const { container } = render(<OklchaColorPicker color={color} />);
     const square = pointer(container, "saturation");
-    expect(parseFloat(square.top)).toBeCloseTo(25, 5);
-    expect(parseFloat(square.left)).toBeCloseTo((50 * edge) / maxChroma(0.75, 90, "srgb"), 3);
+    expect(parseFloat(square.top)).toBeCloseTo(25, 1);
+    expect(parseFloat(square.left)).toBeCloseTo(50, 1);
     expect(parseFloat(pointer(container, "hue").left)).toBeCloseTo(25, 5);
     expect(parseFloat(pointer(container, "alpha").left)).toBeCloseTo(30, 5);
   });
@@ -413,8 +426,8 @@ describe("pickers", () => {
     rerender(<OklchColorPicker color={color} gamut="p3" />);
 
     expect(parseFloat(pointer(container, "saturation").left)).toBeCloseTo(
-      (100 * 0.15) / maxChroma(0.6, 145, "p3"),
-      3
+      100 * oklchToOkhsv(0.6, 0.15, 145, "p3")[0],
+      5
     );
     expect(document.activeElement).toBe(square(container));
   });
@@ -431,9 +444,9 @@ describe("pickers", () => {
     fireEvent(square(container), new FakeMouseEvent("mousemove", { pageX: 90, pageY: 30 }));
     fireEvent(square(container), new FakeMouseEvent("mouseup", { pageX: 90, pageY: 30 }));
 
-    // The move after the switch still goes through, with the P3 edge
+    // The move after the switch still goes through, in P3
     const last = parseOklcha(handleChange.mock.calls[handleChange.mock.calls.length - 1][0]);
-    expect(last.c).toBeCloseTo(0.85 * maxChroma(last.l, 145, "p3"), 3);
+    expect(oklchToOkhsv(last.l, last.c, last.h, "p3")[0]).toBeCloseTo(0.85, 3);
     expect(handleChangeEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -466,19 +479,19 @@ describe("pickers", () => {
     expect(handleChange).toHaveLastReturnedWith("oklch(0.6 0 163 / 0.95)");
   });
 
-  it("Keeps the chroma share of white on a gamut switch", () => {
+  it("Keeps the saturation of black on a gamut switch", () => {
     const handleChange = jest.fn((color) => color);
     const { container, rerender } = render(
       <OklchColorPicker color={{ l: 0.6, c: 0.1, h: 145 }} onChange={handleChange} />
     );
     const pointer = () => container.querySelector(".react-colorful__saturation-pointer");
 
-    // To the top of the square, 60% across: white, which has no chroma to tell the share by
-    fireEvent(square(container), new FakeMouseEvent("mousedown", { pageX: 65, pageY: 5 }));
-    const white = handleChange.mock.results[0].value;
-    expect(white).toEqual({ l: 1, c: 0, h: 145 });
+    // To the bottom of the square, 60% across: black, which has no saturation to tell
+    fireEvent(square(container), new FakeMouseEvent("mousedown", { pageX: 65, pageY: 105 }));
+    const black = handleChange.mock.results[0].value;
+    expect(black).toEqual({ l: 0, c: 0, h: 145 });
 
-    rerender(<OklchColorPicker color={white} onChange={handleChange} gamut="p3" />);
+    rerender(<OklchColorPicker color={black} onChange={handleChange} gamut="p3" />);
     expect(pointer().style.left).toBe("60%");
   });
 
@@ -500,7 +513,7 @@ describe("pickers", () => {
     // A gamut switch redraws the color, and the pointer still stays there
     rerender(<OklchStringColorPicker color="oklch(0.6 0 0)" onChange={handleChange} gamut="p3" />);
     expect(container.querySelector(".react-colorful__hue-pointer").style.left).toBe("100%");
-    expect(internalToOklcha({ l: 0.6, x: 0.5, h: 359.996, a: 1 }, "srgb").h).toBe(0);
+    expect(okhsvaToOklcha({ h: 359.996, s: 0.5, v: 0.6, a: 1 }, "srgb").h).toBe(0);
   });
 
   it("Emits an OKLCH color in the gamut after a mouse interaction", () => {
@@ -513,11 +526,12 @@ describe("pickers", () => {
 
     const [color] = handleChange.mock.calls[0];
     expect(Object.keys(color)).toEqual(["l", "c", "h"]);
-    expect(color.l).toBe(0.75);
     expect(color.h).toBe(145);
-    // The right edge: the highest chroma of this lightness and hue, rounded inside the gamut
-    expect(color.c).toBeCloseTo(maxChroma(0.75, 145, "srgb"), 3);
-    expect(color.c).toBeLessThanOrEqual(maxChroma(0.75, 145, "srgb"));
+    // The right edge, three quarters up: rounded, but inside the gamut
+    const [l, c] = okhsvToOklch(145, 1, 0.75, "srgb");
+    expect(color.l).toBeCloseTo(l, 4);
+    expect(color.c).toBeCloseTo(c, 4);
+    expect(outside(color.l, color.c, color.h, "srgb")).toBeLessThan(1e-9);
   });
 
   it("Lets P3 reach a higher chroma", () => {
@@ -534,19 +548,19 @@ describe("pickers", () => {
     expect(pick("p3")).toBeGreaterThan(pick("srgb"));
   });
 
-  it("Changes lightness and chroma with arrow keys", () => {
+  it("Changes saturation and value with arrow keys", () => {
     const handleChange = jest.fn((color) => color);
     const { container } = render(
       <OklchStringColorPicker color="oklch(0.6 0 200)" onChange={handleChange} />
     );
 
     square(container).focus();
-    fireEvent.keyDown(document.activeElement, { keyCode: 38 }); // up: lighter
-    fireEvent.keyDown(document.activeElement, { keyCode: 39 }); // right: more chroma
+    fireEvent.keyDown(document.activeElement, { keyCode: 38 }); // up: more value
+    fireEvent.keyDown(document.activeElement, { keyCode: 39 }); // right: more saturation
 
     expect(handleChange).toHaveReturnedTimes(2);
-    const { l, c, h } = parseOklcha(handleChange.mock.results[1].value);
-    expect(l).toBeCloseTo(0.65, 5);
+    expect(parseOklcha(handleChange.mock.results[0].value).l).toBeGreaterThan(0.6);
+    const { c, h } = parseOklcha(handleChange.mock.results[1].value);
     expect(c).toBeGreaterThan(0);
     // A grey color keeps its hue
     expect(h).toBe(200);

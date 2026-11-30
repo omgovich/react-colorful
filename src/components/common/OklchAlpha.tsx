@@ -3,14 +3,14 @@ import React from "react";
 import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
 
-import { OklchGamut, OklchInternal } from "../../types";
-import { maxChroma } from "../../utils/oklchGamut";
+import { OklchGamut, OkhsvaColor } from "../../types";
+import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
 
 interface Props {
-  internal: OklchInternal;
+  okhsva: OkhsvaColor;
   gamut: OklchGamut;
   onChange: (newAlpha: { a: number }) => void;
   onChangeEnd?: () => void;
@@ -18,13 +18,8 @@ interface Props {
 
 // The alpha slider of OKLCH pickers: from transparent to the current color
 // No `React.memo`: a top-level call would stay in the bundle of every other picker
-export const OklchAlpha = ({
-  internal,
-  gamut,
-  onChange,
-  onChangeEnd,
-}: Props): React.ReactElement => {
-  const { l, x, h, a } = internal;
+export const OklchAlpha = ({ okhsva, gamut, onChange, onChangeEnd }: Props): React.ReactElement => {
+  const { h, s, v, a } = okhsva;
 
   const handleMove = (interaction: Interaction) => {
     onChange({ a: interaction.left });
@@ -34,7 +29,7 @@ export const OklchAlpha = ({
     onChange({ a: clamp(a + offset.left) });
   };
 
-  const c = x * maxChroma(l, h, gamut);
+  const [l, c] = okhsvToOklch(h, s, v, gamut);
   const gradient = `linear-gradient(90deg, ${oklchString(l, c, h, 0)}, ${oklchString(l, c, h)})`;
 
   const ariaValue = round(a * 100);

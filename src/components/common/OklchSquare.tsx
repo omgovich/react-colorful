@@ -4,41 +4,43 @@ import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
 import { OklchSquareLayers } from "./OklchSquareLayers";
 
-import { OklchGamut, OklchInternal } from "../../types";
-import { maxChroma } from "../../utils/oklchGamut";
+import { OklchGamut, OkhsvaColor } from "../../types";
+import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
 
 interface Props {
-  internal: OklchInternal;
+  okhsva: OkhsvaColor;
   gamut: OklchGamut;
-  onChange: (newState: { l: number; x: number }) => void;
+  onChange: (newColor: { s: number; v: number }) => void;
   onChangeEnd?: () => void;
 }
 
 /**
- * Lightness (top to bottom) against chroma as a share of the highest one this lightness and hue
- * reach in the gamut (left to right).
+ * Okhsv saturation (left to right) against value (top to bottom), like the square of the other
+ * pickers: white in the top left corner, the most vivid color of the hue in the top right one.
  * Drawn with CSS gradients (`OklchSquareLayers`), no canvas: it renders on the server, scales
  * with CSS and keeps the `.react-colorful__saturation` styles.
  */
 // No `React.memo`: a top-level call would stay in the bundle of every other picker
 export const OklchSquare = ({
-  internal,
+  okhsva,
   gamut,
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
-  const { l, x, h } = internal;
+  const { h, s, v } = okhsva;
 
   const handleMove = (interaction: Interaction) => {
-    onChange({ x: interaction.left, l: 1 - interaction.top });
+    onChange({ s: interaction.left, v: 1 - interaction.top });
   };
 
   const handleKey = (offset: Interaction) => {
-    onChange({ x: clamp(x + offset.left), l: clamp(l - offset.top) });
+    onChange({ s: clamp(s + offset.left), v: clamp(v - offset.top) });
   };
+
+  const [l, c] = okhsvToOklch(h, s, v, gamut);
 
   return (
     // The layers cover the whole square: the HSV gradients of `.react-colorful__saturation` would
@@ -50,14 +52,14 @@ export const OklchSquare = ({
         onKey={handleKey}
         onEnd={onChangeEnd}
         aria-label="Color"
-        aria-valuetext={`Lightness ${round(l * 100)}%, Chroma ${round(x * 100)}% of the maximum`}
-        aria-valuenow={round(x * 100)}
+        aria-valuetext={`Saturation ${round(s * 100)}%, Brightness ${round(v * 100)}%`}
+        aria-valuenow={round(s * 100)}
       >
         <Pointer
           className="react-colorful__saturation-pointer"
-          top={1 - l}
-          left={x}
-          color={oklchString(l, x * maxChroma(l, h, gamut), h)}
+          top={1 - v}
+          left={s}
+          color={oklchString(l, c, h)}
         />
       </Interactive>
     </div>

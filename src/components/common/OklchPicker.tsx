@@ -4,13 +4,7 @@ import { OklchSquare } from "./OklchSquare";
 import { OklchHue } from "./OklchHue";
 import { OklchAlpha } from "./OklchAlpha";
 
-import {
-  AnyColor,
-  ColorModel,
-  GamutColorModel,
-  OklchPickerProps,
-  OklchInternal,
-} from "../../types";
+import { AnyColor, ColorModel, GamutColorModel, OklchPickerProps, OkhsvaColor } from "../../types";
 import { useColorManipulation } from "../../hooks/useColorManipulation";
 import { useStyleSheet } from "../../hooks/useStyleSheet";
 import { formatClassName } from "../../utils/format";
@@ -34,48 +28,48 @@ export const OklchPicker = <T extends AnyColor>({
   const nodeRef = useRef<HTMLDivElement>(null);
   useStyleSheet(nodeRef);
 
-  // The picker's current internal color, for what a new color can't tell (see `GamutColorModel`)
-  const current = useRef<OklchInternal>();
+  // The picker's current Okhsva, for what a new color can't tell (see `GamutColorModel`)
+  const current = useRef<OkhsvaColor>();
 
   // The picker's model bound to its gamut. A new gamut makes a new model, and the hook redraws
   // the current color with it
-  const colorModel = useMemo<ColorModel<T, OklchInternal>>(
+  const colorModel = useMemo<ColorModel<T, OkhsvaColor>>(
     () => ({
       ...model,
       toInternal: (color: T) => model.toInternal(color, gamut, current.current),
-      fromInternal: (internal: OklchInternal) => model.fromInternal(internal, gamut),
+      fromInternal: (okhsva: OkhsvaColor) => model.fromInternal(okhsva, gamut),
     }),
     [model, gamut]
   );
 
-  const [internal, updateInternal, commitChange] = useColorManipulation<T, OklchInternal>(
+  const [okhsva, updateOkhsva, commitChange] = useColorManipulation<T, OkhsvaColor>(
     colorModel,
     color,
     onChange,
     onChangeEnd
   );
-  current.current = internal;
+  current.current = okhsva;
 
   return (
     <div {...rest} ref={nodeRef} className={formatClassName(["react-colorful", className])}>
       <OklchSquare
-        internal={internal}
+        okhsva={okhsva}
         gamut={gamut}
-        onChange={updateInternal}
+        onChange={updateOkhsva}
         onChangeEnd={commitChange}
       />
       <OklchHue
-        hue={internal.h}
+        hue={okhsva.h}
         gamut={gamut}
-        onChange={updateInternal}
+        onChange={updateOkhsva}
         onChangeEnd={commitChange}
         className={alpha ? undefined : "react-colorful__last-control"}
       />
       {alpha && (
         <OklchAlpha
-          internal={internal}
+          okhsva={okhsva}
           gamut={gamut}
-          onChange={updateInternal}
+          onChange={updateOkhsva}
           onChangeEnd={commitChange}
         />
       )}

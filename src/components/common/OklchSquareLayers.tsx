@@ -22,8 +22,9 @@ const cover: React.CSSProperties = {
 
 /**
  * What the OKLCH square shows at a hue. A browser can only draw a gradient along one line, and
- * the square changes along both, so it is a stack of vertical gradients, one per chroma share,
- * each fading in by a horizontal mask where the previous one ends (see `squareLayers`).
+ * the square changes along both, so it is a stack of vertical gradients, one per column (a
+ * saturation), each fading in by a horizontal mask where the previous one ends (see
+ * `squareLayers`).
  * On top goes the square's own thin inset outline, which the layers would otherwise hide.
  */
 export const OklchSquareLayers = ({ hue, gamut }: Props): React.ReactElement => {

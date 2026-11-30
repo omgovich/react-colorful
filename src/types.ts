@@ -47,13 +47,13 @@ export interface OklchaColor extends OklchColor {
 export type OklchGamut = "srgb" | "p3";
 
 /**
- * The internal color of OKLCH pickers. `x` is the chroma as a share (0..1) of the highest chroma
- * this lightness and hue reach in the picker's gamut: the horizontal axis of the square
+ * The internal color of OKLCH pickers: Okhsv with alpha (see `src/utils/okhsv.ts`), relative to
+ * the picker's gamut. Hue in degrees; saturation, value and alpha 0..1
  */
-export interface OklchInternal {
-  l: number;
-  x: number;
+export interface OkhsvaColor {
   h: number;
+  s: number;
+  v: number;
   a: number;
 }
 
@@ -70,7 +70,7 @@ export type ObjectColor =
 export type AnyColor = string | ObjectColor;
 
 /** The ways a picker can represent a color internally: see `ColorModel` */
-export type InternalColor = HsvaColor | OklchInternal;
+export type InternalColor = HsvaColor | OkhsvaColor;
 
 /**
  * Converts between a picker's color format `T` (a HEX string, an RGB object, …) and the
@@ -86,10 +86,10 @@ export interface ColorModel<T extends AnyColor, I extends InternalColor = HsvaCo
 // A color model whose conversions also get the gamut, so one model serves both gamuts
 export interface GamutColorModel<T extends AnyColor> {
   defaultColor: T;
-  // `previous` is the picker's current internal color: what a color can't tell (the chroma share
-  // of black and white) is kept from it
-  toInternal: (color: T, gamut: OklchGamut, previous?: OklchInternal) => OklchInternal;
-  fromInternal: (internal: OklchInternal, gamut: OklchGamut) => T;
+  // `previous` is the picker's current Okhsva: what a color can't tell (the saturation of black)
+  // is kept from it
+  toInternal: (color: T, gamut: OklchGamut, previous?: OkhsvaColor) => OkhsvaColor;
+  fromInternal: (internal: OkhsvaColor, gamut: OklchGamut) => T;
   equal: (first: T, second: T) => boolean;
 }
 
