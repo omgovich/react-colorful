@@ -90,7 +90,7 @@ All pickers also accept every property that a regular `div` tag does (`className
 
 ## Supported Color Models
 
-We provide more color picker components for different color models, including [OKLCH](#oklch), unless your app needs a HEX string as an input/output format.
+We provide 16 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
 
 <details>
   <summary>How to use another color model</summary>
@@ -135,21 +135,13 @@ const YourComponent = () => {
 
 ### OKLCH
 
-[OKLCH](https://oklch.com) is a perceptual color space: equal steps look equal at every hue, so a yellow and a blue of the same `l` look equally light. The OKLCH pickers keep the familiar layout, a square and a hue slider, and inside they work in [Okhsv](https://bottosson.github.io/posts/colorpicker/), the HSV of that space: white in the top left corner of the square, black at the bottom, and the most vivid color of the hue in the top right corner, at every hue. Every point of the square is a color the gamut can show, and every color of the gamut has a point. Colors come in and go out as OKLCH. (Next to `#0000ff` the square steps over a dip where the red channel goes slightly below 0, up to ~5 of 255 steps, so that pure blue stays reachable.)
+The [OKLCH](https://oklch.com) pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
 
-```js
-import { OklchColorPicker } from "react-colorful";
-
-const YourComponent = () => {
-  const [color, setColor] = useState({ l: 0.6, c: 0.15, h: 250 });
-  return <OklchColorPicker color={color} onChange={setColor} />;
-};
+```jsx
+<OklchColorPicker color={color} onChange={setColor} gamut="p3" />
 ```
 
-- `l` is 0..1, `c` is the absolute chroma of CSS `oklch()` (0..~0.37), `h` is in degrees.
-- The `gamut` prop picks the range of colors: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors. The output is an OKLCH color either way. A color outside the gamut is shown at the edge of the square and is sent back unchanged until the user changes it.
-- String pickers accept `oklch(L C H)` and `oklch(L C H / A)` with percentages, angle units and `none`, and emit `oklch(0.6 0.15 250)`.
-- These pickers need `oklch()` colors, gradients `in oklab` and CSS masks: Chrome 111, Safari 16.2 and Firefox 127 or newer (about 94.5% of users, see [Browser Support](#browser-support)). They are about 6–6.3 KB (minified and brotlied) instead of 3 KB.
+They need a newer browser (see [Browser Support](#browser-support)) and weigh about 6 KB instead of 3 KB.
 
 ## Customization
 
@@ -276,7 +268,7 @@ It would be an easier task to list all of the browsers and versions that **react
 
 **react-colorful** works out-of-the-box for most browsers, regardless of version, and only requires an `Object.assign` polyfill be provided for full IE11 support.
 
-The [OKLCH pickers](#oklch) are the exception: they need Chrome 111, Safari 16.2, Firefox 127 or newer, which is about 94.5% of users worldwide ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space), November 2026). The limit comes from gradients `in oklab`; `oklch()` colors and CSS masks are a little older.
+The [OKLCH pickers](#oklch) need Chrome 111, Safari 16.2 or Firefox 127 and newer: about 94.5% of users ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space)).
 
 ## Why react-colorful?
 
