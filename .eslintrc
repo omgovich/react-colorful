@@ -27,6 +27,11 @@
   },
   "overrides": [
     {
+      "files": ["tests/**"],
+      "env": { "jest": true },
+      "globals": { "vi": "readonly" }
+    },
+    {
       "files": ["*.js"],
       "rules": {
         "@typescript-eslint/no-var-requires": [0],

@@ -12,7 +12,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ["tests/**/*.test.{js,jsx}"],
+    include: ["tests/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     environment: "jsdom",
     globals: true,
     coverage: {

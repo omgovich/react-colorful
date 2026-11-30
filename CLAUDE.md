@@ -7,9 +7,9 @@
 - **Type check:** `npm run check-types`
 - **Test (with coverage):** `npm run test`
 - **Test single file:** `npx vitest run tests/utils.test.js`
-- **Test single case:** `npx vitest run tests/components.test.jsx -t "HexColorPicker"`
+- **Test single case:** `npx vitest run tests/components.test.jsx -t "Works with no props"` (`-t` matches test names)
 - **Bundle size check:** `npm run size` (per-picker budgets live in the `size-limit` section of package.json)
-- **Demo dev server:** `npm run start-demo` (Vite, `vite.config.mjs`)
+- **Demo dev server:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network
 
 ## Key constraint: bundle size
 
