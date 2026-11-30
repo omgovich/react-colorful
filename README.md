@@ -23,7 +23,7 @@
 - 🛡 **Bulletproof**: Written in strict TypeScript and has 100% test coverage.
 - 🗂 **Typed**: Ships with [types included](#typescript-support)
 - 😍 **Simple**: The interface is straightforward and easy to use.
-- 🎨 **Versatile**: Supports HEX, RGB, HSL, HSV and OKLCH.
+- 🎨 **Versatile**: Supports HEX, RGB, HSL, HSV, OKLCH and OKLab.
 - 👫 **Cross-browser**: Works out-of-the-box for most browsers, regardless of version.
 - 📲 **Mobile-friendly**: Supports mobile devices and touch screens.
 - 💬 **Accessible**: Follows the [WAI-ARIA](https://www.w3.org/WAI/standards-guidelines/aria/) guidelines to support users of assistive technologies.
@@ -91,7 +91,7 @@ All pickers also accept every property that a regular `div` tag does (`className
 
 ## Supported Color Models
 
-We provide 16 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
+We provide 20 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
 
 <details>
   <summary>How to use another color model</summary>
@@ -118,6 +118,10 @@ We provide 16 additional color picker components for different color models, unl
 | `{ OklchaColorPicker }`       | `{ l: 1, c: 0, h: 0, a: 1 }`       |
 | `{ OklchStringColorPicker }`  | `"oklch(1 0 0)"`                   |
 | `{ OklchaStringColorPicker }` | `"oklch(1 0 0 / 1)"`               |
+| `{ OklabColorPicker }`        | `{ l: 1, a: 0, b: 0 }`             |
+| `{ OklabaColorPicker }`       | `{ l: 1, a: 0, b: 0, alpha: 1 }`   |
+| `{ OklabStringColorPicker }`  | `"oklab(1 0 0)"`                   |
+| `{ OklabaStringColorPicker }` | `"oklab(1 0 0 / 1)"`               |
 
 #### Code example
 
@@ -134,9 +138,9 @@ const YourComponent = () => {
 
 </details>
 
-### OKLCH
+### OKLCH and OKLab
 
-The OKLCH pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
+The OKLCH and OKLab pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
 
 ```jsx
 <OklchColorPicker color={color} onChange={setColor} gamut="p3" />
@@ -269,7 +273,7 @@ It would be an easier task to list all of the browsers and versions that **react
 
 **react-colorful** works out-of-the-box for most browsers, regardless of version, and only requires an `Object.assign` polyfill be provided for full IE11 support.
 
-The [OKLCH pickers](#oklch) need Chrome 111, Safari 16.2 or Firefox 127 and newer: about 94.5% of users ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space)).
+The [OKLCH and OKLab pickers](#oklch-and-oklab) need Chrome 111, Safari 16.2 or Firefox 127 and newer: about 94.5% of users ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space)).
 
 ## Why react-colorful?
 

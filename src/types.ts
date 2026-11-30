@@ -43,7 +43,21 @@ export interface OklchaColor extends OklchColor {
   a: number;
 }
 
-/** The gamut an OKLCH picker lets the user pick from */
+export interface OklabColor {
+  /** Lightness, 0..1 */
+  l: number;
+  /** Green (negative) to red (positive), about -0.4..0.4 */
+  a: number;
+  /** Blue (negative) to yellow (positive), about -0.4..0.4 */
+  b: number;
+}
+
+/** OKLab with alpha: `a` is already an axis, so the alpha channel is `alpha`, as in CSS */
+export interface OklabaColor extends OklabColor {
+  alpha: number;
+}
+
+/** The gamut an OKLCH or OKLab picker lets the user pick from */
 export type ColorGamut = "srgb" | "p3";
 
 /**
@@ -66,7 +80,9 @@ export type ObjectColor =
   | HslaColor
   | HsvaColor
   | OklchColor
-  | OklchaColor;
+  | OklchaColor
+  | OklabColor
+  | OklabaColor;
 
 export type AnyColor = string | ObjectColor;
 
@@ -87,8 +103,8 @@ export interface ColorModel<T extends AnyColor, I extends InternalColor = HsvaCo
 // A color model whose conversions also get the gamut, so one model serves both gamuts
 export interface GamutColorModel<T extends AnyColor> {
   defaultColor: T;
-  // `previous` is the picker's current Okhsva: what a color can't tell (the saturation of black)
-  // is kept from it
+  // `previous` is the picker's current Okhsva: what a color can't tell (the saturation of black,
+  // the hue of a grey written as OKLab) is kept from it
   toInternal: (color: T, gamut: ColorGamut, previous?: OkhsvaColor) => OkhsvaColor;
   fromInternal: (internal: OkhsvaColor, gamut: ColorGamut) => T;
   equal: (first: T, second: T) => boolean;
@@ -108,7 +124,7 @@ export interface ColorPickerBaseProps<T extends AnyColor> extends ColorPickerHTM
 export interface GamutPickerProps<T extends AnyColor> extends Partial<ColorPickerBaseProps<T>> {
   /**
    * The gamut the picker lets the user pick from: `"srgb"` (default) or `"p3"`.
-   * The output stays an OKLCH color either way
+   * The output keeps the picker's format either way
    */
   gamut?: ColorGamut;
 }
