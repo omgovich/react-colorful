@@ -2,7 +2,7 @@ import { clamp } from "./clamp";
 import { round } from "./round";
 import { parseHue } from "./convert";
 import { parseColorFunction, percentOf } from "./colorFunction";
-import { oklchToOkhsv, okhsvToOklch } from "./okhsv";
+import { oklchToOkhsv, okhsvToOklch, pastEdge } from "./okhsv";
 import { OklchaColor, OklchGamut, OkhsvaColor } from "../types";
 
 // OKLCH pickers. Inside they work in Okhsv, like the other pickers work in HSV: the square shows
@@ -26,11 +26,13 @@ export const oklchaToOkhsva = (
   gamut: OklchGamut,
   previous?: OkhsvaColor
 ): OkhsvaColor => {
-  // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles
+  // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles.
+  // A chroma far past any gamut (up to Infinity) is just the edge of the square
   const l = clamp(color.l || 0);
-  const c = Math.max(0, color.c || 0);
+  const c = clamp(color.c || 0, 0, 1);
   const hue = parseHue(color.h) || 0;
-  const h = previous && previous.h % 360 === hue % 360 ? previous.h : hue;
+  // The color the picker wrote for the previous hue keeps that hue, rounded or 360° (written as 0°)
+  const h = previous && round(previous.h, 2) % 360 === hue % 360 ? previous.h : hue;
 
   const [s, v] = oklchToOkhsv(l, c, h, gamut);
   return { h, s: v ? clamp(s) : previous ? previous.s : 0, v: clamp(v), a: color.a };
@@ -46,13 +48,9 @@ export const okhsvaToOklcha = ({ h, s, v, a }: OkhsvaColor, gamut: OklchGamut): 
   const lightness = round(l, 4);
   const hue = round(h, 2);
 
-  const outside = (chroma: number) => {
-    const [saturation, value] = oklchToOkhsv(lightness, chroma, hue, gamut);
-    return saturation > 1 + 1e-9 || value > 1 + 1e-9;
-  };
-
-  let chroma = round(c, 5);
-  while (chroma > 0 && outside(chroma)) chroma = round(chroma - 1e-5, 5);
+  // Black once rounded has no chroma either
+  let chroma = lightness ? round(c, 5) : 0;
+  while (chroma > 0 && pastEdge(lightness, chroma, hue, gamut)) chroma = round(chroma - 1e-5, 5);
 
   return {
     l: lightness,

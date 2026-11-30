@@ -135,7 +135,7 @@ const YourComponent = () => {
 
 ### OKLCH
 
-[OKLCH](https://oklch.com) is a perceptual color space: equal steps look equal at every hue, so a yellow and a blue of the same `l` look equally light. The OKLCH pickers keep the familiar layout, a square and a hue slider, and inside they work in [Okhsv](https://bottosson.github.io/posts/colorpicker/), the HSV of that space: white in the top left corner of the square, black at the bottom, and the most vivid color of the hue in the top right corner, at every hue. Every point of the square is a color the gamut can show, and every color of the gamut has a point. Colors come in and go out as OKLCH. (Next to `#0000ff` the square steps over a dip where the red channel goes slightly below 0, up to ~3 of 255 steps, so that pure blue stays reachable.)
+[OKLCH](https://oklch.com) is a perceptual color space: equal steps look equal at every hue, so a yellow and a blue of the same `l` look equally light. The OKLCH pickers keep the familiar layout, a square and a hue slider, and inside they work in [Okhsv](https://bottosson.github.io/posts/colorpicker/), the HSV of that space: white in the top left corner of the square, black at the bottom, and the most vivid color of the hue in the top right corner, at every hue. Every point of the square is a color the gamut can show, and every color of the gamut has a point. Colors come in and go out as OKLCH. (Next to `#0000ff` the square steps over a dip where the red channel goes slightly below 0, up to ~5 of 255 steps, so that pure blue stays reachable.)
 
 ```js
 import { OklchColorPicker } from "react-colorful";

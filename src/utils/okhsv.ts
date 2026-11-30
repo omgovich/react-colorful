@@ -172,8 +172,8 @@ const walkDip = (rgb: Cubic[], edge: number): Dip => {
  * going from white towards the hue.
  *
  * Next to sRGB blue (264°) the hue only grazes the blue corner of the RGB cube: past the first
- * exit the red channel dips below 0 by under 0.001 (in linear light, at the cusp's lightness)
- * and comes back to 0 right at `#0000ff`. Stopping at the first exit would make pure blue
+ * exit the red channel dips below 0 (by 0.0008 in linear light at blue's own hue) and comes back
+ * to 0 right at `#0000ff`. Stopping at the first exit would make pure blue
  * unreachable, so the cusp steps over such a dip: the closer the color comes back, the further
  * the cusp moves towards the point where it comes back. The move is gradual, so the cusp doesn't
  * jump as the hue changes. The colors in the dip are outside sRGB by less than twice the gap.
@@ -226,12 +226,12 @@ const toeInv = (x: number): number => (x * x + K1 * x) / (K3 * (x + K2));
 // How the top edge of the square bends from white to the cusp (Okhsv's S₀)
 const S0 = 0.5;
 
-// The Okhsv triangle of a hue, white – cusp – black, as the slopes of its two sides
+// The Okhsv triangle of a hue, white – cusp – black: `tMax` is the slope of its top side (cusp
+// to white), `k` how the saturation bends along it, from the slope of its bottom side (cusp to
+// black)
 const triangle = (h: number, gamut: OklchGamut) => {
   const [l, c] = cusp(h, gamut);
-  const sMax = c / l;
-  const tMax = c / (1 - l);
-  return { sMax, tMax, k: 1 - S0 / sMax };
+  return { tMax: c / (1 - l), k: 1 - (S0 * l) / c };
 };
 
 // How much a top-edge color of the square (before scaling) is scaled to touch the gamut
@@ -282,4 +282,13 @@ export const oklchToOkhsv = (
 
   const lr = toe(l / topScale(h, lv, cv, gamut));
   return [((S0 + tMax) * cv) / (tMax * S0 + tMax * k * cv), lr / lv];
+};
+
+/**
+ * Whether a color lies past the edge of the square: a color rounded as it is written can land a
+ * hair outside the gamut
+ */
+export const pastEdge = (l: number, c: number, h: number, gamut: OklchGamut): boolean => {
+  const [s, v] = oklchToOkhsv(l, c, h, gamut);
+  return s > 1 + 1e-9 || v > 1 + 1e-9;
 };

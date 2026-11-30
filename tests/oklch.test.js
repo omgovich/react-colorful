@@ -184,6 +184,32 @@ describe("Okhsva", () => {
     expect(oklchaToOkhsva({ l: 0, c: 0, h: 30, a: 1 }, "srgb").s).toBe(0);
   });
 
+  it("Keeps the hue it wrote, even when rounding moved it", () => {
+    for (const previous of [
+      { h: 359.996, s: 0.5, v: 0.8, a: 1 },
+      { h: 123.456, s: 0.5, v: 0.8, a: 1 },
+    ]) {
+      const color = okhsvaToOklcha(previous, "srgb");
+      expect(oklchaToOkhsva(color, "p3", previous).h).toBe(previous.h);
+    }
+  });
+
+  it("Writes black with no chroma, even if rounding left some", () => {
+    const color = okhsvaToOklcha({ h: 264.052, s: 1, v: 0.000005, a: 1 }, "srgb");
+    expect(color).toEqual({ l: 0, c: 0, h: 264.05, a: 1 });
+  });
+
+  it("Shows an infinite chroma at the edge", () => {
+    for (const color of [
+      { l: 0.6, c: Infinity, h: 30, a: 1 },
+      parseOklcha("oklch(0.6 1e309 30)"),
+    ]) {
+      const okhsva = oklchaToOkhsva(color, "srgb");
+      expect(okhsva.s).toBe(1);
+      expect(Number.isFinite(okhsva.v)).toBe(true);
+    }
+  });
+
   it("Emits no chroma at black and white", () => {
     expect(okhsvaToOklcha({ h: 30, s: 0.8, v: 0, a: 1 }, "srgb")).toEqual({
       l: 0,
