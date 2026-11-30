@@ -148,13 +148,22 @@ describe("Okhsva", () => {
       const gamut = i % 2 ? "p3" : "srgb";
       // Every tenth hue sits by the blue corner of sRGB
       const h = i % 10 ? next() * 360 : 263.5 + next();
-      const color = okhsvaToOklcha({ h, s: next(), v: next(), a: next() }, gamut);
+      const source = { h, s: next(), v: next(), a: next() };
+      const color = okhsvaToOklcha(source, gamut);
 
       expect(outside(color.l, color.c, color.h, gamut)).toBeLessThanOrEqual(
         tolerance(h, gamut) + 1e-5
       );
       expect(okhsvaToOklcha(oklchaToOkhsva(color, gamut), gamut)).toEqual(color);
+      // Also with the Okhsva it came from, as the picker reopens it on a gamut switch
+      expect(okhsvaToOklcha(oklchaToOkhsva(color, gamut, source), gamut)).toEqual(color);
     }
+  });
+
+  it("Writes a color the same way after a gamut switch reopened it", () => {
+    const source = { h: 111.6137, s: 0.4463, v: 1, a: 1 };
+    const color = okhsvaToOklcha(source, "srgb");
+    expect(okhsvaToOklcha(oklchaToOkhsva(color, "srgb", source), "srgb")).toEqual(color);
   });
 
   it("Keeps pure blue as it is", () => {

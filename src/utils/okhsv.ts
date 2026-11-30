@@ -44,7 +44,10 @@ const mix = (matrix: number[][], [x, y, z]: number[][]): number[][] =>
 const toGamut = (rgb: number[][], gamut: ColorGamut) =>
   gamut === "p3" ? mix(RGB_TO_P3, rgb) : rgb;
 
-/** The linear RGB channels of an OKLab color in the gamut */
+/**
+ * The linear RGB channels of an OKLab color in the gamut. `mix` works on vectors (the coefficients
+ * of the cubics in `channels`), so each value goes in as a vector of one
+ */
 export const linearRgb = (l: number, a: number, b: number, gamut: ColorGamut): number[] => {
   const lms = LAB_TO_LMS.map(([u, v]) => [Math.pow(l + u * a + v * b, 3)]);
   return toGamut(mix(LMS_TO_RGB, lms), gamut).map(([x]) => x);
@@ -141,11 +144,15 @@ const GAP = 1e-3;
  * going from white towards the hue.
  *
  * Next to sRGB blue (264°) the hue only grazes the blue corner of the RGB cube: past the first
- * exit the red channel dips below 0 (by up to 0.0014 in linear light, at 263.9°) and comes back
- * to 0 right at `#0000ff`. Stopping at the first exit would make pure blue unreachable, so the cusp steps over such a dip: the closer the color comes back, the further
- * the cusp moves towards the point where it comes back. The move is gradual, so the cusp doesn't
- * jump as the hue changes. The colors in the dip are outside sRGB by less than twice the gap.
- * Nothing else comes back into the gamut along the saturation, in sRGB or in P3.
+ * exit the red channel dips below 0 (by up to 0.0014 in linear light, at 263.9°) and comes back,
+ * to 0 at `#0000ff` and into the gamut for a stretch between 264.06° and 264.2°. Stopping at the
+ * first exit would make pure blue unreachable, so the cusp steps over such a dip: the closer the
+ * color comes back, the further the cusp moves towards the point where it comes back, and where
+ * it comes back into the gamut, the cusp is where it leaves it again. The move is gradual, so the
+ * cusp doesn't jump as the hue changes; that last step doesn't jump either, as the dips before a
+ * way back into the gamut are shallower than the gap (under 0.00075). The colors in the dip are
+ * outside sRGB by less than twice the gap. Nothing else comes back into the gamut along the
+ * saturation, in sRGB or in P3.
  */
 const cuspSaturation = (h: number, gamut: ColorGamut): number => {
   const rgb = channels(h, gamut);

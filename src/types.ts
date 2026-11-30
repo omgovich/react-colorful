@@ -48,7 +48,8 @@ export type ColorGamut = "srgb" | "p3";
 
 /**
  * The internal color of OKLCH pickers: Okhsv with alpha (see `src/utils/okhsv.ts`), relative to
- * the picker's gamut. Hue in degrees; saturation, value and alpha 0..1
+ * the picker's gamut. Hue in degrees; saturation, value and alpha 0..1. The same shape as
+ * `HsvaColor`, but not the same scale (0..100 there): TypeScript can't tell the two apart
  */
 export interface OkhsvaColor {
   h: number;

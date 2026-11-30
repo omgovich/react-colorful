@@ -2,7 +2,7 @@ import { clamp } from "./clamp";
 import { round } from "./round";
 import { parseHue } from "./convert";
 import { parseColorFunction, percentOf } from "./colorFunction";
-import { edgeChroma, oklchToOkhsv, okhsvToOklch, pastEdge } from "./okhsv";
+import { edgeChroma, oklchToOkhsv, okhsvToOklch } from "./okhsv";
 import { OklchaColor, ColorGamut, OkhsvaColor } from "../types";
 
 // OKLCH pickers. Inside they work in Okhsv, like the other pickers work in HSV: the square shows
@@ -29,31 +29,35 @@ export const oklchaToOkhsva = (
   // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles
   const l = clamp(color.l || 0);
   const hue = parseHue(color.h) || 0;
-  // The color the picker wrote for the previous hue keeps that hue, rounded or 360° (written as 0°)
-  const h = previous && round(previous.h, 2) % 360 === hue % 360 ? previous.h : hue;
   // A color past the gamut (up to an infinite chroma) is shown at the edge of the square: Okhsv
   // itself only holds inside the gamut
-  const c = Math.min(Math.max(0, color.c || 0), edgeChroma(l, h, gamut));
+  const c = Math.min(Math.max(0, color.c || 0), edgeChroma(l, hue, gamut));
+  const [s, v] = oklchToOkhsv(l, c, hue, gamut);
 
-  const [s, v] = oklchToOkhsv(l, c, h, gamut);
+  // The color the picker wrote for the previous hue keeps that hue for the slider, rounded or
+  // 360° (written as 0°); saturation and value stay those of the hue as written, so that the
+  // color is written the same way again
+  const h = previous && round(previous.h, 2) % 360 === hue % 360 ? previous.h : hue;
   return { h, s: v ? clamp(s) : previous ? previous.s : 0, v: clamp(v), a: color.a };
 };
 
 /**
  * Turns the picker's Okhsva into a color, rounded as it is written. A rounded chroma that steps
- * past the edge of the gamut is taken back by a step, so the color is always inside the gamut
+ * past the edge of the gamut is taken back to it, so the color is always inside the gamut
  * (but for the dip next to sRGB blue, see `cuspSaturation`).
  * Reopened, the color is written the same way again; its spot may move a little as the rounding
  * moves it: under 1% of the square, more only next to black, where the rounding is coarse
  */
 export const okhsvaToOklcha = ({ h, s, v, a }: OkhsvaColor, gamut: ColorGamut): OklchaColor => {
-  const [l, c] = okhsvToOklch(h, s, v, gamut);
-  const lightness = round(l, 4);
+  // The color at the hue as it is written, so that the color reads back the same
   const hue = round(h, 2);
+  const [l, c] = okhsvToOklch(hue, s, v, gamut);
+  const lightness = round(l, 4);
 
-  // Black once rounded has no chroma either
-  let chroma = lightness ? round(c, 5) : 0;
-  while (chroma > 0 && pastEdge(lightness, chroma, hue, gamut)) chroma = round(chroma - 1e-5, 5);
+  // Rounded to the nearest step, but never past the edge of the gamut at the written lightness
+  // and hue; black once rounded has no chroma either
+  const edge = Math.floor(edgeChroma(lightness, hue, gamut) * 1e5) / 1e5;
+  const chroma = lightness ? Math.min(round(c, 5), edge) : 0;
 
   return {
     l: lightness,
