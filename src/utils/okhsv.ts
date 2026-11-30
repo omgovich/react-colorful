@@ -172,9 +172,8 @@ const walkDip = (rgb: Cubic[], edge: number): Dip => {
  * going from white towards the hue.
  *
  * Next to sRGB blue (264°) the hue only grazes the blue corner of the RGB cube: past the first
- * exit the red channel dips below 0 (by 0.0008 in linear light at blue's own hue) and comes back
- * to 0 right at `#0000ff`. Stopping at the first exit would make pure blue
- * unreachable, so the cusp steps over such a dip: the closer the color comes back, the further
+ * exit the red channel dips below 0 (by up to 0.0014 in linear light, at 263.9°) and comes back
+ * to 0 right at `#0000ff`. Stopping at the first exit would make pure blue unreachable, so the cusp steps over such a dip: the closer the color comes back, the further
  * the cusp moves towards the point where it comes back. The move is gradual, so the cusp doesn't
  * jump as the hue changes. The colors in the dip are outside sRGB by less than twice the gap.
  * Nothing else comes back into the gamut along the saturation, in sRGB or in P3.

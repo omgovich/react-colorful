@@ -41,7 +41,8 @@ export const oklchaToOkhsva = (
 
 /**
  * Turns the picker's Okhsva into a color, rounded as it is written. A rounded chroma that steps
- * past the edge of the gamut is taken back by a step, so the color is always inside the gamut.
+ * past the edge of the gamut is taken back by a step, so the color is always inside the gamut
+ * (but for the dip next to sRGB blue, see `cuspSaturation`).
  * Reopened, the color is written the same way again; its spot may move a little, under 1% of the
  * square, as the rounding moves it
  */

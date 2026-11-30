@@ -303,11 +303,12 @@ describe("drawing", () => {
   });
 
   it("Blends the columns close to the square in between", () => {
-    // Browsers blend layers linearly in the display's gamma space: model that between every two
-    // neighbouring columns and compare with the exact square
-    const encode = (x) =>
-      x <= 0.0031308 ? 12.92 * x : 1.055 * Math.max(0, x) ** (1 / 2.4) - 0.055;
-    const decode = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    // Browsers blend layers linearly in a gamma encoding: model that between every two
+    // neighbouring columns and compare with the exact square. The encoding is the gamut's own or
+    // sRGB's, past 0..1 for P3 colors; the transfer keeps the sign there
+    const transfer = (f) => (x) => Math.sign(x) * f(Math.abs(x));
+    const encode = transfer((x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+    const decode = transfer((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
     // Linear sRGB or P3 → OKLab, the inverse of `linearRgb`, found by Newton steps from a guess
     const toLab = (rgb, gamut, guess) => {
       let lab = guess;
@@ -335,7 +336,11 @@ describe("drawing", () => {
       return [l, c * Math.cos(h * RAD), c * Math.sin(h * RAD)];
     };
 
-    for (const gamut of ["srgb", "p3"]) {
+    for (const [gamut, encoding, limit] of [
+      ["srgb", "srgb", 0.006],
+      ["p3", "p3", 0.006],
+      ["p3", "srgb", 0.02],
+    ]) {
       for (let h = 0; h < 360; h += 30) {
         // The layers' saturations, from their masks
         const saturations = [0].concat(
@@ -347,13 +352,13 @@ describe("drawing", () => {
           for (let i = 1; i < saturations.length; i++) {
             const [s0, s1] = [saturations[i - 1], saturations[i]];
             const [from, to] = [s0, s1].map((s) =>
-              linearRgb(...lab(h, s, v, gamut), gamut).map(encode)
+              linearRgb(...lab(h, s, v, gamut), encoding).map(encode)
             );
             for (const t of [0.25, 0.5, 0.75]) {
               const exact = lab(h, s0 + t * (s1 - s0), v, gamut);
               const blend = from.map((x, k) => decode(x + t * (to[k] - x)));
-              const drawn = toLab(blend, gamut, exact);
-              expect(Math.hypot(...drawn.map((x, k) => x - exact[k]))).toBeLessThan(0.006);
+              const drawn = toLab(blend, encoding, exact);
+              expect(Math.hypot(...drawn.map((x, k) => x - exact[k]))).toBeLessThan(limit);
             }
           }
         }
