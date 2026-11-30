@@ -285,6 +285,25 @@ export const oklchToOkhsv = (
 };
 
 /**
+ * The most vivid color of a hue at a lightness: on the edge of the gamut, which runs from white
+ * to the cusp along the top of the square and from the cusp straight to black down its right side
+ */
+export const edgeChroma = (l: number, h: number, gamut: OklchGamut): number => {
+  const [cuspL, cuspC] = cusp(h, gamut);
+  if (l <= cuspL) return (l * cuspC) / cuspL;
+
+  // Along the top, the lightness falls from 1 (white, s = 0) to the cusp's (s = 1)
+  let lo = 0;
+  let hi = 1;
+  for (let step = 0; step < 30; step++) {
+    const mid = (lo + hi) / 2;
+    if (okhsvToOklch(h, mid, 1, gamut)[0] > l) lo = mid;
+    else hi = mid;
+  }
+  return okhsvToOklch(h, lo, 1, gamut)[1];
+};
+
+/**
  * Whether a color lies past the edge of the square: a color rounded as it is written can land a
  * hair outside the gamut
  */

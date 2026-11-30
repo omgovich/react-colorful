@@ -199,15 +199,21 @@ describe("Okhsva", () => {
     expect(color).toEqual({ l: 0, c: 0, h: 264.05, a: 1 });
   });
 
-  it("Shows an infinite chroma at the edge", () => {
-    for (const color of [
-      { l: 0.6, c: Infinity, h: 30, a: 1 },
-      parseOklcha("oklch(0.6 1e309 30)"),
-    ]) {
-      const okhsva = oklchaToOkhsva(color, "srgb");
-      expect(okhsva.s).toBe(1);
-      expect(Number.isFinite(okhsva.v)).toBe(true);
+  it("Shows a chroma far past the gamut, even an infinite one, at the edge at every hue", () => {
+    for (const gamut of ["srgb", "p3"]) {
+      for (let h = 0; h < 360; h += 10) {
+        for (const c of [0.25, 0.4, 1, Infinity]) {
+          const okhsva = oklchaToOkhsva({ l: 0.6, c, h, a: 1 }, gamut);
+          const shown = okhsvaToOklcha(okhsva, gamut).c;
+          expect(shown).toBeGreaterThan(0.02);
+          // A chroma the gamut can't show lands on the edge: the right side (s = 1) below the
+          // cusp, the top (v = 1) above it
+          if (shown < c - 1e-4) expect(Math.max(okhsva.s, okhsva.v)).toBeCloseTo(1, 6);
+        }
+      }
     }
+    const { s, v } = oklchaToOkhsva(parseOklcha("oklch(0.6 1e309 110)"), "srgb");
+    expect(Math.max(s, v)).toBeCloseTo(1, 6);
   });
 
   it("Emits no chroma at black and white", () => {

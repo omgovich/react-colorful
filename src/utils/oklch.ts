@@ -2,7 +2,7 @@ import { clamp } from "./clamp";
 import { round } from "./round";
 import { parseHue } from "./convert";
 import { parseColorFunction, percentOf } from "./colorFunction";
-import { oklchToOkhsv, okhsvToOklch, pastEdge } from "./okhsv";
+import { edgeChroma, oklchToOkhsv, okhsvToOklch, pastEdge } from "./okhsv";
 import { OklchaColor, OklchGamut, OkhsvaColor } from "../types";
 
 // OKLCH pickers. Inside they work in Okhsv, like the other pickers work in HSV: the square shows
@@ -26,13 +26,14 @@ export const oklchaToOkhsva = (
   gamut: OklchGamut,
   previous?: OkhsvaColor
 ): OkhsvaColor => {
-  // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles.
-  // A chroma far past any gamut (up to Infinity) is just the edge of the square
+  // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles
   const l = clamp(color.l || 0);
-  const c = clamp(color.c || 0, 0, 1);
   const hue = parseHue(color.h) || 0;
   // The color the picker wrote for the previous hue keeps that hue, rounded or 360° (written as 0°)
   const h = previous && round(previous.h, 2) % 360 === hue % 360 ? previous.h : hue;
+  // A color past the gamut (up to an infinite chroma) is shown at the edge of the square: Okhsv
+  // itself only holds inside the gamut
+  const c = Math.min(Math.max(0, color.c || 0), edgeChroma(l, h, gamut));
 
   const [s, v] = oklchToOkhsv(l, c, h, gamut);
   return { h, s: v ? clamp(s) : previous ? previous.s : 0, v: clamp(v), a: color.a };
