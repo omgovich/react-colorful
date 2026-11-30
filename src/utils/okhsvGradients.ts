@@ -151,7 +151,8 @@ const hueCache: Partial<Record<ColorGamut, string>> = {};
 
 /**
  * The hue bar: `hueColor` of every hue, with stops placed so that the bar is within ΔE_OK 0.004
- * of it everywhere
+ * of it everywhere. They are placed at 0.003: checking a piece at its quarter points can miss
+ * where the smoothed lightness bends between two samples of its table
  */
 export const hueGradient = (gamut: ColorGamut): string => {
   const cached = hueCache[gamut];
@@ -161,7 +162,7 @@ export const hueGradient = (gamut: ColorGamut): string => {
     (t) => hueBarLab(t, gamut),
     (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
     (a, b, t) => a.map((v, i) => lerp(v, b[i], t)),
-    0.004
+    0.003
   );
 
   const stops = points.map((t, i) => {

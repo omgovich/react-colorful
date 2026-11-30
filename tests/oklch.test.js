@@ -129,11 +129,15 @@ describe("okhsv", () => {
   });
 
   it("Moves the cusp smoothly with the hue, even by the blue corner", () => {
-    for (let h = 263.5; h < 264.8; h += 0.001) {
+    // Steps of 1e-5°: the way back into the gamut by the blue corner can be hair-thin
+    for (let h = 263.8; h < 264.3; h += 1e-5) {
       const [l1, c1] = cusp(h, "srgb");
-      const [l2, c2] = cusp(h + 0.001, "srgb");
-      expect(Math.hypot(l2 - l1, c2 - c1)).toBeLessThan(0.002);
+      const [l2, c2] = cusp(h + 1e-5, "srgb");
+      expect(Math.hypot(l2 - l1, c2 - c1)).toBeLessThan(1e-4);
     }
+    // A hue where it is narrower than any step: a color inside sRGB keeps its chroma
+    const okhsva = oklchaToOkhsva({ l: 0.45, c: 0.31, h: 264.2078038, a: 1 }, "srgb");
+    expect(okhsvToOklch(okhsva.h, okhsva.s, okhsva.v, "srgb")[1]).toBeCloseTo(0.31, 9);
   });
 });
 
@@ -387,13 +391,13 @@ describe("drawing", () => {
       const points = stops.map(([, l, a, b, t]) => [Number(t), [l, a, b].map(Number)]);
       expect(points[0][0]).toBe(0);
       expect(points[points.length - 1][0]).toBe(100);
-      for (let h = 0.5; h < 360; h += 0.5) {
+      for (let h = 0.25; h < 360; h += 0.25) {
         const t = h / 3.6;
         const i = points.findIndex(([position]) => position >= t);
         const [[t0, from], [t1, to]] = [points[i - 1], points[i]];
         const drawn = from.map((v, j) => v + ((t - t0) / (t1 - t0)) * (to[j] - v));
         const expected = toLab(...hueColor(h, gamut), h);
-        expect(Math.hypot(...drawn.map((v, j) => v - expected[j]))).toBeLessThan(0.006);
+        expect(Math.hypot(...drawn.map((v, j) => v - expected[j]))).toBeLessThan(0.004);
       }
       // No hard steps, not even at pure red, green or blue
       let previous = toLab(...hueColor(0, gamut), 0);

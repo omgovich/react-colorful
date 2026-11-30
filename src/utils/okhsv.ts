@@ -99,20 +99,23 @@ const bisect = (outside: (x: number) => boolean, lo: number, hi: number): number
 };
 
 /**
- * The saturation where a channel first drops below 0. Each channel's cubic is split at its
- * turning points into monotonic pieces, and the earliest piece that crosses 0 is bisected
+ * The saturation, from `from` on, where a channel first drops below 0. Each channel's cubic is
+ * split at its turning points into monotonic pieces, and the earliest piece that crosses 0 is
+ * bisected
  */
-const firstExit = (rgb: Cubic[]): number => {
+const firstExit = (rgb: Cubic[], from = 0): number => {
   let edge = MAX_SATURATION;
 
   for (const channel of rgb) {
     const outside = (x: number) => evaluate(channel, x) < 0;
-    const turns = turningPoints(channel).filter((x) => x > 0 && x < edge);
-    const bounds = [0, ...turns, edge];
+    const turns = turningPoints(channel).filter((x) => x > from && x < edge);
+    const bounds = [from, ...turns, edge];
 
-    // White is inside the gamut, so the first bound outside it closes the piece with the exit
+    // The first bound outside the gamut closes the piece with the exit; `from` itself can sit a
+    // hair outside it, past a way back into the gamut found to float precision
     const i = bounds.findIndex(outside);
-    if (i > 0) edge = bisect(outside, bounds[i - 1], bounds[i]);
+    if (i === 0) edge = from;
+    else if (i > 0) edge = bisect(outside, bounds[i - 1], bounds[i]);
   }
 
   return edge;
@@ -120,7 +123,7 @@ const firstExit = (rgb: Cubic[]): number => {
 
 // Golden-section search: where a function with a single dip on `[lo, hi]` is the lowest
 const argMin = (f: (x: number) => number, lo: number, hi: number): number => {
-  for (let step = 0; step < 30; step++) {
+  for (let step = 0; step < 60; step++) {
     const a = lo + 0.381966 * (hi - lo);
     const b = hi - 0.381966 * (hi - lo);
     if (f(a) < f(b)) hi = b;
@@ -132,40 +135,6 @@ const argMin = (f: (x: number) => number, lo: number, hi: number): number => {
 // How deep a dip past the first exit the cusp steps over, at most (see `cuspSaturation`): fully
 // up to the gap, fading out up to twice the gap so that the cusp never jumps
 const GAP = 1e-3;
-
-// What lies just past the first exit, see `cuspSaturation`
-interface Dip {
-  // How deep the dip got
-  peak: number;
-  // Once the color started to come back: its lowest distance from the gamut, at saturation `back`
-  low: number;
-  back: number;
-}
-
-// Walks past `edge` in steps of 1e-4 while the color stays within twice the gap of the gamut
-const walkDip = (rgb: Cubic[], edge: number): Dip => {
-  const dip = { peak: 0, low: Infinity, back: edge };
-  let rising = true;
-  let s = edge;
-  let depth;
-
-  do {
-    s += 1e-4;
-    depth = violation(rgb, s);
-
-    if (rising && depth >= dip.peak) {
-      dip.peak = depth;
-    } else {
-      rising = false;
-      if (depth <= dip.low) {
-        dip.low = depth;
-        dip.back = s;
-      }
-    }
-  } while (depth <= 2 * GAP && s < MAX_SATURATION);
-
-  return dip;
-};
 
 /**
  * The saturation of the cusp, the most vivid color of a hue: where the color leaves the gamut,
@@ -181,20 +150,30 @@ const walkDip = (rgb: Cubic[], edge: number): Dip => {
 const cuspSaturation = (h: number, gamut: ColorGamut): number => {
   const rgb = channels(h, gamut);
   const exit = firstExit(rgb);
-  const dip = walkDip(rgb, exit);
+
+  // The channel that leaves the gamut there, and the bottom of its dip
+  const channel = rgb.reduce((a, b) => (evaluate(b, exit) < evaluate(a, exit) ? b : a));
+  const [bottom] = turningPoints(channel).filter((x) => x > exit && x < MAX_SATURATION);
+  if (bottom === undefined) return exit;
+
+  // Past the bottom the channel comes back up while another one goes down, so the distance from
+  // the gamut falls and then rises again. Up to where it rises past the bottom's depth, it has one
+  // lowest point: where the color comes closest to the gamut
+  const peak = violation(rgb, bottom);
+  let end = bottom;
+  while (end < MAX_SATURATION && violation(rgb, end) <= peak) end += 0.005;
+  const back = argMin((x) => violation(rgb, x), bottom, Math.min(end, MAX_SATURATION));
+  const low = violation(rgb, back);
+  // Back inside the gamut: the cusp is where the color leaves it again
+  if (!low) return firstExit(rgb, back);
 
   // How far the color came back after the dip: 1 once it is down to a quarter of the dip's
   // depth, 0 while it is above three quarters (in between, the cusp slides, so it never jumps)
-  const cameBack = dip.peak ? clamp(1.5 - (2 * dip.low) / dip.peak) : 0;
+  const cameBack = clamp(1.5 - (2 * low) / peak);
   // How shallow the dip was: 1 up to the gap, 0 from twice the gap
-  const shallow = clamp(2 - dip.peak / GAP);
+  const shallow = clamp(2 - peak / GAP);
   // Both move the cusp towards `back`
-  const weight = cameBack * shallow;
-  if (!weight) return exit;
-
-  // `back` is on a 1e-4 grid: find the lowest point between its neighbours
-  const lowest = argMin((x) => violation(rgb, x), dip.back - 1e-4, dip.back + 1e-4);
-  return exit + (lowest - exit) * weight;
+  return exit + (back - exit) * cameBack * shallow;
 };
 
 // The last cusp per gamut: drawing a hue converts thousands of colors of that one hue
