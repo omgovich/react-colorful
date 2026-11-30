@@ -135,7 +135,7 @@ const YourComponent = () => {
 
 ### OKLCH
 
-The [OKLCH](https://oklch.com) pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
+The OKLCH pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
 
 ```jsx
 <OklchColorPicker color={color} onChange={setColor} gamut="p3" />
