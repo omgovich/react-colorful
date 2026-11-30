@@ -138,7 +138,7 @@ describe("okhsv", () => {
 });
 
 describe("Okhsva", () => {
-  it("Reopens every color it emits at the same spot", () => {
+  it("Writes every color it emits the same way once reopened", () => {
     const next = random(7);
     for (let i = 0; i < 1000; i++) {
       const gamut = i % 2 ? "p3" : "srgb";
@@ -300,6 +300,65 @@ describe("drawing", () => {
     expect(masks[0]).toBeUndefined();
     expect(masks[1]).toBe("linear-gradient(to right, transparent 0%, #000 20%)");
     expect(masks[6]).toBe("linear-gradient(to right, transparent 98%, #000 100%)");
+  });
+
+  it("Blends the columns close to the square in between", () => {
+    // Browsers blend layers linearly in the display's gamma space: model that between every two
+    // neighbouring columns and compare with the exact square
+    const encode = (x) =>
+      x <= 0.0031308 ? 12.92 * x : 1.055 * Math.max(0, x) ** (1 / 2.4) - 0.055;
+    const decode = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    // Linear sRGB or P3 → OKLab, the inverse of `linearRgb`, found by Newton steps from a guess
+    const toLab = (rgb, gamut, guess) => {
+      let lab = guess;
+      for (let step = 0; step < 6; step++) {
+        const f = (x) => linearRgb(x[0], x[1], x[2], gamut);
+        const now = f(lab);
+        const jacobian = [0, 1, 2].map((j) => {
+          const moved = lab.map((v, k) => (k === j ? v + 1e-7 : v));
+          return f(moved).map((v, i) => (v - now[i]) / 1e-7);
+        });
+        // Solve J·d = rgb − now (3×3, by Cramer's rule)
+        const [a, b, c] = jacobian;
+        const det = (x, y, z) =>
+          x[0] * (y[1] * z[2] - y[2] * z[1]) -
+          y[0] * (x[1] * z[2] - x[2] * z[1]) +
+          z[0] * (x[1] * y[2] - x[2] * y[1]);
+        const r = rgb.map((v, i) => v - now[i]);
+        const d = det(a, b, c);
+        lab = [det(r, b, c) / d, det(a, r, c) / d, det(a, b, r) / d].map((v, i) => lab[i] + v);
+      }
+      return lab;
+    };
+    const lab = (h, s, v, gamut) => {
+      const [l, c] = okhsvToOklch(h, s, v, gamut);
+      return [l, c * Math.cos(h * RAD), c * Math.sin(h * RAD)];
+    };
+
+    for (const gamut of ["srgb", "p3"]) {
+      for (let h = 0; h < 360; h += 30) {
+        // The layers' saturations, from their masks
+        const saturations = [0].concat(
+          squareLayers(h, gamut)
+            .slice(1)
+            .map(({ mask }) => Number(/#000 ([\d.]+)%/.exec(mask)[1]) / 100)
+        );
+        for (let v = 0.25; v <= 1; v += 0.125) {
+          for (let i = 1; i < saturations.length; i++) {
+            const [s0, s1] = [saturations[i - 1], saturations[i]];
+            const [from, to] = [s0, s1].map((s) =>
+              linearRgb(...lab(h, s, v, gamut), gamut).map(encode)
+            );
+            for (const t of [0.25, 0.5, 0.75]) {
+              const exact = lab(h, s0 + t * (s1 - s0), v, gamut);
+              const blend = from.map((x, k) => decode(x + t * (to[k] - x)));
+              const drawn = toLab(blend, gamut, exact);
+              expect(Math.hypot(...drawn.map((x, k) => x - exact[k]))).toBeLessThan(0.006);
+            }
+          }
+        }
+      }
+    }
   });
 
   it("Draws the hue bar without steps", () => {

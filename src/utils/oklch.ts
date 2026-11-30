@@ -41,8 +41,9 @@ export const oklchaToOkhsva = (
 
 /**
  * Turns the picker's Okhsva into a color, rounded as it is written. A rounded chroma that steps
- * past the edge of the gamut is taken back by a step, so the color is always inside the gamut and
- * reopens at the same spot
+ * past the edge of the gamut is taken back by a step, so the color is always inside the gamut.
+ * Reopened, the color is written the same way again; its spot may move a little, under 1% of the
+ * square, as the rounding moves it
  */
 export const okhsvaToOklcha = ({ h, s, v, a }: OkhsvaColor, gamut: OklchGamut): OklchaColor => {
   const [l, c] = okhsvToOklch(h, s, v, gamut);

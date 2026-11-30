@@ -50,7 +50,7 @@ const splitByCurvature = <V>(
 // The saturations where the layers of the square are fully opaque. Browsers blend layers in the
 // display's gamma space, not in OKLab, so the square is drawn piecewise between these columns;
 // the pieces crowd towards the vivid edge, where that space bends the most. Max error of the
-// blend: ΔE_OK ≈ 0.0041
+// blend: ΔE_OK ≈ 0.005 (sRGB and P3)
 const LAYER_SATURATIONS = [0, 0.2, 0.5, 0.77, 0.91, 0.98, 1];
 
 /** One layer of the square: its gradient, and the mask it fades in by (none for the first one) */
