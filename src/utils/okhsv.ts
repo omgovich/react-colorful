@@ -1,5 +1,5 @@
 import { clamp } from "./clamp";
-import { OklchGamut } from "../types";
+import { ColorGamut } from "../types";
 
 // Okhsv, the internal color of the OKLCH pickers: hue, saturation and value like HSV, but built on
 // OKLab, so that hue and saturation look even (https://bottosson.github.io/posts/colorpicker/).
@@ -41,11 +41,11 @@ const evaluate = ([a, b, c, d]: Cubic, x: number): number => a + x * (b + x * (c
 const mix = (matrix: number[][], [x, y, z]: number[][]): number[][] =>
   matrix.map(([u, v, w]) => x.map((_, i) => u * x[i] + v * y[i] + w * z[i]));
 
-const toGamut = (rgb: number[][], gamut: OklchGamut) =>
+const toGamut = (rgb: number[][], gamut: ColorGamut) =>
   gamut === "p3" ? mix(RGB_TO_P3, rgb) : rgb;
 
 /** The linear RGB channels of an OKLab color in the gamut */
-export const linearRgb = (l: number, a: number, b: number, gamut: OklchGamut): number[] => {
+export const linearRgb = (l: number, a: number, b: number, gamut: ColorGamut): number[] => {
   const lms = LAB_TO_LMS.map(([u, v]) => [Math.pow(l + u * a + v * b, 3)]);
   return toGamut(mix(LMS_TO_RGB, lms), gamut).map(([x]) => x);
 };
@@ -54,7 +54,7 @@ export const linearRgb = (l: number, a: number, b: number, gamut: OklchGamut): n
  * Going from white towards a hue by saturation `S` (chroma / lightness), every linear RGB channel
  * is a cubic in `S`; a color of lightness `L` has these channels times `L³`. Returns the cubics
  */
-const channels = (h: number, gamut: OklchGamut): Cubic[] => {
+const channels = (h: number, gamut: ColorGamut): Cubic[] => {
   const cos = Math.cos(h * RAD);
   const sin = Math.sin(h * RAD);
 
@@ -179,7 +179,7 @@ const walkDip = (rgb: Cubic[], edge: number): Dip => {
  * jump as the hue changes. The colors in the dip are outside sRGB by less than twice the gap.
  * Nothing else comes back into the gamut along the saturation, in sRGB or in P3.
  */
-const cuspSaturation = (h: number, gamut: OklchGamut): number => {
+const cuspSaturation = (h: number, gamut: ColorGamut): number => {
   const rgb = channels(h, gamut);
   const exit = firstExit(rgb);
   const dip = walkDip(rgb, exit);
@@ -199,10 +199,10 @@ const cuspSaturation = (h: number, gamut: OklchGamut): number => {
 };
 
 // The last cusp per gamut: drawing a hue converts thousands of colors of that one hue
-const cuspCache: Partial<Record<OklchGamut, { hue: number; cusp: [number, number] }>> = {};
+const cuspCache: Partial<Record<ColorGamut, { hue: number; cusp: [number, number] }>> = {};
 
 /** The lightness and chroma of the most vivid color of a hue */
-export const cusp = (h: number, gamut: OklchGamut): [number, number] => {
+export const cusp = (h: number, gamut: ColorGamut): [number, number] => {
   const cached = cuspCache[gamut];
   if (cached && cached.hue === h) return cached.cusp;
 
@@ -229,13 +229,13 @@ const S0 = 0.5;
 // The Okhsv triangle of a hue, white – cusp – black: `tMax` is the slope of its top side (cusp
 // to white), `k` how the saturation bends along it, from the slope of its bottom side (cusp to
 // black)
-const triangle = (h: number, gamut: OklchGamut) => {
+const triangle = (h: number, gamut: ColorGamut) => {
   const [l, c] = cusp(h, gamut);
   return { tMax: c / (1 - l), k: 1 - (S0 * l) / c };
 };
 
 // How much a top-edge color of the square (before scaling) is scaled to touch the gamut
-const topScale = (h: number, lv: number, cv: number, gamut: OklchGamut): number => {
+const topScale = (h: number, lv: number, cv: number, gamut: ColorGamut): number => {
   const lvt = toeInv(lv);
   const cvt = (cv * lvt) / lv;
   const rgb = linearRgb(lvt, cvt * Math.cos(h * RAD), cvt * Math.sin(h * RAD), gamut);
@@ -247,7 +247,7 @@ export const okhsvToOklch = (
   h: number,
   s: number,
   v: number,
-  gamut: OklchGamut
+  gamut: ColorGamut
 ): [number, number] => {
   const { tMax, k } = triangle(h, gamut);
 
@@ -267,7 +267,7 @@ export const oklchToOkhsv = (
   l: number,
   c: number,
   h: number,
-  gamut: OklchGamut
+  gamut: ColorGamut
 ): [number, number] => {
   // Black, then greys
   if (l <= 0) return [0, 0];
@@ -288,7 +288,7 @@ export const oklchToOkhsv = (
  * The most vivid color of a hue at a lightness: on the edge of the gamut, which runs from white
  * to the cusp along the top of the square and from the cusp straight to black down its right side
  */
-export const edgeChroma = (l: number, h: number, gamut: OklchGamut): number => {
+export const edgeChroma = (l: number, h: number, gamut: ColorGamut): number => {
   const [cuspL, cuspC] = cusp(h, gamut);
   if (l <= cuspL) return (l * cuspC) / cuspL;
 
@@ -307,7 +307,7 @@ export const edgeChroma = (l: number, h: number, gamut: OklchGamut): number => {
  * Whether a color lies past the edge of the square: a color rounded as it is written can land a
  * hair outside the gamut
  */
-export const pastEdge = (l: number, c: number, h: number, gamut: OklchGamut): boolean => {
+export const pastEdge = (l: number, c: number, h: number, gamut: ColorGamut): boolean => {
   const [s, v] = oklchToOkhsv(l, c, h, gamut);
   return s > 1 + 1e-9 || v > 1 + 1e-9;
 };

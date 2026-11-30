@@ -1,21 +1,21 @@
 import React, { useMemo, useRef } from "react";
 
-import { OklchSquare } from "./OklchSquare";
-import { OklchHue } from "./OklchHue";
-import { OklchAlpha } from "./OklchAlpha";
+import { OkhsvSaturation } from "./OkhsvSaturation";
+import { OkhsvHue } from "./OkhsvHue";
+import { OkhsvAlpha } from "./OkhsvAlpha";
 
-import { AnyColor, ColorModel, GamutColorModel, OklchPickerProps, OkhsvaColor } from "../../types";
+import { AnyColor, ColorModel, GamutColorModel, GamutPickerProps, OkhsvaColor } from "../../types";
 import { useColorManipulation } from "../../hooks/useColorManipulation";
 import { useStyleSheet } from "../../hooks/useStyleSheet";
 import { formatClassName } from "../../utils/format";
 
-interface Props<T extends AnyColor> extends OklchPickerProps<T> {
+interface Props<T extends AnyColor> extends GamutPickerProps<T> {
   colorModel: GamutColorModel<T>;
   alpha?: boolean;
 }
 
 // The base of every OKLCH picker: the square, the hue slider and, optionally, the alpha one
-export const OklchPicker = <T extends AnyColor>({
+export const OkhsvPicker = <T extends AnyColor>({
   className,
   colorModel: model,
   gamut = "srgb",
@@ -52,13 +52,13 @@ export const OklchPicker = <T extends AnyColor>({
 
   return (
     <div {...rest} ref={nodeRef} className={formatClassName(["react-colorful", className])}>
-      <OklchSquare
+      <OkhsvSaturation
         okhsva={okhsva}
         gamut={gamut}
         onChange={updateOkhsva}
         onChangeEnd={commitChange}
       />
-      <OklchHue
+      <OkhsvHue
         hue={okhsva.h}
         gamut={gamut}
         onChange={updateOkhsva}
@@ -66,7 +66,7 @@ export const OklchPicker = <T extends AnyColor>({
         className={alpha ? undefined : "react-colorful__last-control"}
       />
       {alpha && (
-        <OklchAlpha
+        <OkhsvAlpha
           okhsva={okhsva}
           gamut={gamut}
           onChange={updateOkhsva}

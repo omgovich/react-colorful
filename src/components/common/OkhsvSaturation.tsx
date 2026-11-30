@@ -2,9 +2,9 @@ import React from "react";
 
 import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
-import { OklchSquareLayers } from "./OklchSquareLayers";
+import { OkhsvSaturationLayers } from "./OkhsvSaturationLayers";
 
-import { OklchGamut, OkhsvaColor } from "../../types";
+import { ColorGamut, OkhsvaColor } from "../../types";
 import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
@@ -12,7 +12,7 @@ import { round } from "../../utils/round";
 
 interface Props {
   okhsva: OkhsvaColor;
-  gamut: OklchGamut;
+  gamut: ColorGamut;
   onChange: (newColor: { s: number; v: number }) => void;
   onChangeEnd?: () => void;
 }
@@ -20,11 +20,11 @@ interface Props {
 /**
  * Okhsv saturation (left to right) against value (top to bottom), like the square of the other
  * pickers: white in the top left corner, the most vivid color of the hue in the top right one.
- * Drawn with CSS gradients (`OklchSquareLayers`), no canvas: it renders on the server, scales
+ * Drawn with CSS gradients (`OkhsvSaturationLayers`), no canvas: it renders on the server, scales
  * with CSS and keeps the `.react-colorful__saturation` styles.
  */
 // No `React.memo`: a top-level call would stay in the bundle of every other picker
-export const OklchSquare = ({
+export const OkhsvSaturation = ({
   okhsva,
   gamut,
   onChange,
@@ -46,7 +46,7 @@ export const OklchSquare = ({
     // The layers cover the whole square: the HSV gradients of `.react-colorful__saturation` would
     // be painted under them for nothing
     <div className="react-colorful__saturation" style={{ backgroundImage: "none" }}>
-      <OklchSquareLayers hue={h} gamut={gamut} />
+      <OkhsvSaturationLayers hue={h} gamut={gamut} />
       <Interactive
         onMove={handleMove}
         onKey={handleKey}

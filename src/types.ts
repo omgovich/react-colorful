@@ -44,7 +44,7 @@ export interface OklchaColor extends OklchColor {
 }
 
 /** The gamut an OKLCH picker lets the user pick from */
-export type OklchGamut = "srgb" | "p3";
+export type ColorGamut = "srgb" | "p3";
 
 /**
  * The internal color of OKLCH pickers: Okhsv with alpha (see `src/utils/okhsv.ts`), relative to
@@ -88,8 +88,8 @@ export interface GamutColorModel<T extends AnyColor> {
   defaultColor: T;
   // `previous` is the picker's current Okhsva: what a color can't tell (the saturation of black)
   // is kept from it
-  toInternal: (color: T, gamut: OklchGamut, previous?: OkhsvaColor) => OkhsvaColor;
-  fromInternal: (internal: OkhsvaColor, gamut: OklchGamut) => T;
+  toInternal: (color: T, gamut: ColorGamut, previous?: OkhsvaColor) => OkhsvaColor;
+  fromInternal: (internal: OkhsvaColor, gamut: ColorGamut) => T;
   equal: (first: T, second: T) => boolean;
 }
 
@@ -104,12 +104,12 @@ export interface ColorPickerBaseProps<T extends AnyColor> extends ColorPickerHTM
   onChangeEnd?: (newColor: T) => void;
 }
 
-export interface OklchPickerProps<T extends AnyColor> extends Partial<ColorPickerBaseProps<T>> {
+export interface GamutPickerProps<T extends AnyColor> extends Partial<ColorPickerBaseProps<T>> {
   /**
    * The gamut the picker lets the user pick from: `"srgb"` (default) or `"p3"`.
    * The output stays an OKLCH color either way
    */
-  gamut?: OklchGamut;
+  gamut?: ColorGamut;
 }
 
 type ColorInputHTMLAttributes = Omit<

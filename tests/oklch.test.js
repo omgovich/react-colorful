@@ -8,7 +8,7 @@ import {
   OklchaStringColorPicker,
 } from "../src";
 import { cusp, linearRgb, okhsvToOklch, oklchToOkhsv } from "../src/utils/okhsv";
-import { hueColor, hueGradient, squareLayers } from "../src/utils/oklchGradients";
+import { hueColor, hueGradient, squareLayers } from "../src/utils/okhsvGradients";
 import {
   equalOklchString,
   formatOklch,

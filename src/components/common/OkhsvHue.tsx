@@ -3,8 +3,8 @@ import React from "react";
 import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
 
-import { OklchGamut } from "../../types";
-import { hueColor, hueGradient } from "../../utils/oklchGradients";
+import { ColorGamut } from "../../types";
+import { hueColor, hueGradient } from "../../utils/okhsvGradients";
 import { oklchString } from "../../utils/oklch";
 import { formatClassName } from "../../utils/format";
 import { clamp } from "../../utils/clamp";
@@ -13,14 +13,14 @@ import { round } from "../../utils/round";
 interface Props {
   className?: string;
   hue: number;
-  gamut: OklchGamut;
+  gamut: ColorGamut;
   onChange: (newHue: { h: number }) => void;
   onChangeEnd?: () => void;
 }
 
 // The hue slider of OKLCH pickers: a vivid color of every OKLCH hue, see `hueColor`
 // No `React.memo`: a top-level call would stay in the bundle of every other picker
-export const OklchHue = ({
+export const OkhsvHue = ({
   className,
   hue,
   gamut,

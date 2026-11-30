@@ -1,11 +1,11 @@
 import React from "react";
 
-import { OklchGamut } from "../../types";
-import { squareLayers } from "../../utils/oklchGradients";
+import { ColorGamut } from "../../types";
+import { squareLayers } from "../../utils/okhsvGradients";
 
 interface Props {
   hue: number;
-  gamut: OklchGamut;
+  gamut: ColorGamut;
 }
 
 // Covers the whole square. Inline rather than in `styles.css`: that file ships with every
@@ -27,7 +27,7 @@ const cover: React.CSSProperties = {
  * `squareLayers`).
  * On top goes the square's own thin inset outline, which the layers would otherwise hide.
  */
-export const OklchSquareLayers = ({ hue, gamut }: Props): React.ReactElement => {
+export const OkhsvSaturationLayers = ({ hue, gamut }: Props): React.ReactElement => {
   const layers = squareLayers(hue, gamut).map(({ background, mask }, i) => {
     const style = { ...cover, background, maskImage: mask, WebkitMaskImage: mask };
     return <div key={i} style={style} />;

@@ -3,12 +3,12 @@ import { round } from "./round";
 import { parseHue } from "./convert";
 import { parseColorFunction, percentOf } from "./colorFunction";
 import { edgeChroma, oklchToOkhsv, okhsvToOklch, pastEdge } from "./okhsv";
-import { OklchaColor, OklchGamut, OkhsvaColor } from "../types";
+import { OklchaColor, ColorGamut, OkhsvaColor } from "../types";
 
 // OKLCH pickers. Inside they work in Okhsv, like the other pickers work in HSV: the square shows
 // saturation (left to right) against value (top to bottom), with the most vivid color of the hue
 // in the top right corner. Colors come in and go out as OKLCH. The Okhsv math is in `okhsv.ts`,
-// the gradients that draw the square and the hue bar in `oklchGradients.ts`.
+// the gradients that draw the square and the hue bar in `okhsvGradients.ts`.
 
 export const oklchString = (l: number, c: number, h: number, a?: number): string => {
   const alpha = a === undefined ? "" : ` / ${round(a, 3)}`;
@@ -23,7 +23,7 @@ export const oklchString = (l: number, c: number, h: number, a?: number): string
  */
 export const oklchaToOkhsva = (
   color: OklchaColor,
-  gamut: OklchGamut,
+  gamut: ColorGamut,
   previous?: OkhsvaColor
 ): OkhsvaColor => {
   // `|| 0` turns NaN (a broken prop) into 0 instead of letting it into the picker and its styles
@@ -45,7 +45,7 @@ export const oklchaToOkhsva = (
  * Reopened, the color is written the same way again; its spot may move a little, under 1% of the
  * square, as the rounding moves it
  */
-export const okhsvaToOklcha = ({ h, s, v, a }: OkhsvaColor, gamut: OklchGamut): OklchaColor => {
+export const okhsvaToOklcha = ({ h, s, v, a }: OkhsvaColor, gamut: ColorGamut): OklchaColor => {
   const [l, c] = okhsvToOklch(h, s, v, gamut);
   const lightness = round(l, 4);
   const hue = round(h, 2);

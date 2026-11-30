@@ -1,7 +1,7 @@
 import React from "react";
 
-import { OklchPicker } from "./common/OklchPicker";
-import { GamutColorModel, OklchPickerProps, OklchaColor } from "../types";
+import { OkhsvPicker } from "./common/OkhsvPicker";
+import { GamutColorModel, GamutPickerProps, OklchaColor } from "../types";
 import { equalColorObjects } from "../utils/compare";
 import { oklchaToOkhsva, okhsvaToOklcha } from "../utils/oklch";
 
@@ -12,6 +12,6 @@ const colorModel: GamutColorModel<OklchaColor> = {
   equal: equalColorObjects,
 };
 
-export const OklchaColorPicker = (props: OklchPickerProps<OklchaColor>): React.ReactElement => (
-  <OklchPicker {...props} alpha colorModel={colorModel} />
+export const OklchaColorPicker = (props: GamutPickerProps<OklchaColor>): React.ReactElement => (
+  <OkhsvPicker {...props} alpha colorModel={colorModel} />
 );

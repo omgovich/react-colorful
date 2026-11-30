@@ -1,7 +1,7 @@
 import { round } from "./round";
 import { RAD, cusp, edgeChroma, okhsvToOklch } from "./okhsv";
 import { oklchString } from "./oklch";
-import { OklchGamut } from "../types";
+import { ColorGamut } from "../types";
 
 // The CSS gradients of the OKLCH pickers: the square's layers and the hue bar
 
@@ -60,14 +60,14 @@ export interface SquareLayer {
 }
 
 // The last hue drawn per gamut: dragging the hue slider asks for a new hue on every move
-const layerCache: Partial<Record<OklchGamut, { hue: number; layers: SquareLayer[] }>> = {};
+const layerCache: Partial<Record<ColorGamut, { hue: number; layers: SquareLayer[] }>> = {};
 
 /**
  * The square's layers at a hue. Each one is a column of the square: a vertical gradient from its
  * top color to black, with stops close enough that the gradient is never more than ΔE_OK 0.001 off
  * the column. It fades in from the left where the previous layer is fully opaque
  */
-export const squareLayers = (h: number, gamut: OklchGamut): SquareLayer[] => {
+export const squareLayers = (h: number, gamut: ColorGamut): SquareLayer[] => {
   const cached = layerCache[gamut];
   if (cached && cached.hue === h) return cached.layers;
 
@@ -101,10 +101,10 @@ const HUE_SAMPLES = 90;
 const SMOOTHING = 7;
 
 // The hue bar's lightness table (see `hueColor`), per gamut
-const hueLightness: Partial<Record<OklchGamut, number[]>> = {};
+const hueLightness: Partial<Record<ColorGamut, number[]>> = {};
 
 // The cusps' lightness at every sample, smoothed with a triangular window
-const smoothCuspLightness = (gamut: OklchGamut): number[] => {
+const smoothCuspLightness = (gamut: ColorGamut): number[] => {
   const cusps: number[] = [];
   for (let i = 0; i < HUE_SAMPLES; i++) cusps.push(cusp(i * HUE_STEP, gamut)[0]);
 
@@ -128,7 +128,7 @@ const smoothCuspLightness = (gamut: OklchGamut): number[] => {
  * the chroma is the highest one at that lightness. The bar is free of steps and nearly as vivid
  * as the cusps themselves.
  */
-export const hueColor = (h: number, gamut: OklchGamut): [number, number] => {
+export const hueColor = (h: number, gamut: ColorGamut): [number, number] => {
   let table = hueLightness[gamut];
   if (!table) table = hueLightness[gamut] = smoothCuspLightness(gamut);
 
@@ -140,19 +140,19 @@ export const hueColor = (h: number, gamut: OklchGamut): [number, number] => {
 };
 
 // The color of the hue bar at `t` (0 to 1) as OKLab, for measuring distances
-const hueBarLab = (t: number, gamut: OklchGamut): number[] => {
+const hueBarLab = (t: number, gamut: ColorGamut): number[] => {
   const h = t * 360;
   const [l, c] = hueColor(h, gamut);
   return [l, c * Math.cos(h * RAD), c * Math.sin(h * RAD)];
 };
 
-const hueCache: Partial<Record<OklchGamut, string>> = {};
+const hueCache: Partial<Record<ColorGamut, string>> = {};
 
 /**
  * The hue bar: `hueColor` of every hue, with stops placed so that the bar is within ΔE_OK 0.004
  * of it everywhere
  */
-export const hueGradient = (gamut: OklchGamut): string => {
+export const hueGradient = (gamut: ColorGamut): string => {
   const cached = hueCache[gamut];
   if (cached) return cached;
 
