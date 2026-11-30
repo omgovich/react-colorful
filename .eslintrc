@@ -28,8 +28,14 @@
   "overrides": [
     {
       "files": ["tests/**"],
-      "env": { "jest": true },
-      "globals": { "vi": "readonly" }
+      "globals": {
+        "describe": "readonly",
+        "it": "readonly",
+        "expect": "readonly",
+        "beforeEach": "readonly",
+        "afterEach": "readonly",
+        "vi": "readonly"
+      }
     },
     {
       "files": ["*.js"],
