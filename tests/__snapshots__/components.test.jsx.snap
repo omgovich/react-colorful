@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Accepts any valid \`div\` attributes 1`] = `
 <div
@@ -119,6 +119,7 @@ exports[`Renders proper alpha color picker markup 1`] = `
   >
     <div
       class="react-colorful__alpha-gradient"
+      style="background-image: linear-gradient(90deg, rgba(255, 0, 0, 0), rgb(255, 0, 0));"
     />
     <div
       aria-label="Alpha"

@@ -26,7 +26,7 @@ export { RgbStringColorPicker } from "./components/RgbStringColorPicker";
 export { HexColorInput } from "./components/HexColorInput";
 
 // Color model types
-export {
+export type {
   RgbColor,
   RgbaColor,
   HslColor,
