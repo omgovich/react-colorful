@@ -30,12 +30,48 @@ export interface HsvaColor extends HsvColor {
   a: number;
 }
 
-export type ObjectColor = RgbColor | HslColor | HsvColor | RgbaColor | HslaColor | HsvaColor;
+export interface OklchColor {
+  /** Lightness, 0..1 */
+  l: number;
+  /** Chroma, 0..~0.37 (absolute, as in CSS `oklch()`) */
+  c: number;
+  /** Hue in degrees, 0..360 */
+  h: number;
+}
+
+export interface OklchaColor extends OklchColor {
+  a: number;
+}
+
+/** The gamut an OKLCH picker lets the user pick from */
+export type ColorGamut = "srgb" | "p3";
+
+/**
+ * The internal color of OKLCH pickers: Okhsv with alpha (see `src/utils/okhsv.ts`), relative to
+ * the picker's gamut. Hue in degrees; saturation, value and alpha 0..1. The same shape as
+ * `HsvaColor`, but not the same scale (0..100 there): TypeScript can't tell the two apart
+ */
+export interface OkhsvaColor {
+  h: number;
+  s: number;
+  v: number;
+  a: number;
+}
+
+export type ObjectColor =
+  | RgbColor
+  | HslColor
+  | HsvColor
+  | RgbaColor
+  | HslaColor
+  | HsvaColor
+  | OklchColor
+  | OklchaColor;
 
 export type AnyColor = string | ObjectColor;
 
 /** The ways a picker can represent a color internally: see `ColorModel` */
-export type InternalColor = HsvaColor;
+export type InternalColor = HsvaColor | OkhsvaColor;
 
 /**
  * Converts between a picker's color format `T` (a HEX string, an RGB object, …) and the
@@ -48,6 +84,16 @@ export interface ColorModel<T extends AnyColor, I extends InternalColor = HsvaCo
   equal: (first: T, second: T) => boolean;
 }
 
+// A color model whose conversions also get the gamut, so one model serves both gamuts
+export interface GamutColorModel<T extends AnyColor> {
+  defaultColor: T;
+  // `previous` is the picker's current Okhsva: what a color can't tell (the saturation of black)
+  // is kept from it
+  toInternal: (color: T, gamut: ColorGamut, previous?: OkhsvaColor) => OkhsvaColor;
+  fromInternal: (internal: OkhsvaColor, gamut: ColorGamut) => T;
+  equal: (first: T, second: T) => boolean;
+}
+
 type ColorPickerHTMLAttributes = Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "color" | "onChange" | "onChangeCapture"
@@ -57,6 +103,14 @@ export interface ColorPickerBaseProps<T extends AnyColor> extends ColorPickerHTM
   color: T;
   onChange: (newColor: T) => void;
   onChangeEnd?: (newColor: T) => void;
+}
+
+export interface GamutPickerProps<T extends AnyColor> extends Partial<ColorPickerBaseProps<T>> {
+  /**
+   * The gamut the picker lets the user pick from: `"srgb"` (default) or `"p3"`.
+   * The output stays an OKLCH color either way
+   */
+  gamut?: ColorGamut;
 }
 
 type ColorInputHTMLAttributes = Omit<

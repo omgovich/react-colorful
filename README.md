@@ -23,6 +23,7 @@
 - 🛡 **Bulletproof**: Written in strict TypeScript and has 100% test coverage.
 - 🗂 **Typed**: Ships with [types included](#typescript-support)
 - 😍 **Simple**: The interface is straightforward and easy to use.
+- 🎨 **Versatile**: Supports HEX, RGB, HSL, HSV and OKLCH.
 - 👫 **Cross-browser**: Works out-of-the-box for most browsers, regardless of version.
 - 📲 **Mobile-friendly**: Supports mobile devices and touch screens.
 - 💬 **Accessible**: Follows the [WAI-ARIA](https://www.w3.org/WAI/standards-guidelines/aria/) guidelines to support users of assistive technologies.
@@ -90,29 +91,33 @@ All pickers also accept every property that a regular `div` tag does (`className
 
 ## Supported Color Models
 
-We provide 12 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
+We provide 16 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
 
 <details>
   <summary>How to use another color model</summary>
 
 #### Available pickers
 
-| Import                      | Value example                      |
-| --------------------------- | ---------------------------------- |
-| `{ HexColorPicker }`        | `"#ffffff"`                        |
-| `{ HexAlphaColorPicker }`   | `"#ffffff88"`                      |
-| `{ RgbColorPicker }`        | `{ r: 255, g: 255, b: 255 }`       |
-| `{ RgbaColorPicker }`       | `{ r: 255, g: 255, b: 255, a: 1 }` |
-| `{ RgbStringColorPicker }`  | `"rgb(255, 255, 255)"`             |
-| `{ RgbaStringColorPicker }` | `"rgba(255, 255, 255, 1)"`         |
-| `{ HslColorPicker }`        | `{ h: 0, s: 0, l: 100 }`           |
-| `{ HslaColorPicker }`       | `{ h: 0, s: 0, l: 100, a: 1 }`     |
-| `{ HslStringColorPicker }`  | `"hsl(0, 0%, 100%)"`               |
-| `{ HslaStringColorPicker }` | `"hsla(0, 0%, 100%, 1)"`           |
-| `{ HsvColorPicker }`        | `{ h: 0, s: 0, v: 100 }`           |
-| `{ HsvaColorPicker }`       | `{ h: 0, s: 0, v: 100, a: 1 }`     |
-| `{ HsvStringColorPicker }`  | `"hsv(0, 0%, 100%)"`               |
-| `{ HsvaStringColorPicker }` | `"hsva(0, 0%, 100%, 1)"`           |
+| Import                        | Value example                      |
+| ----------------------------- | ---------------------------------- |
+| `{ HexColorPicker }`          | `"#ffffff"`                        |
+| `{ HexAlphaColorPicker }`     | `"#ffffff88"`                      |
+| `{ RgbColorPicker }`          | `{ r: 255, g: 255, b: 255 }`       |
+| `{ RgbaColorPicker }`         | `{ r: 255, g: 255, b: 255, a: 1 }` |
+| `{ RgbStringColorPicker }`    | `"rgb(255, 255, 255)"`             |
+| `{ RgbaStringColorPicker }`   | `"rgba(255, 255, 255, 1)"`         |
+| `{ HslColorPicker }`          | `{ h: 0, s: 0, l: 100 }`           |
+| `{ HslaColorPicker }`         | `{ h: 0, s: 0, l: 100, a: 1 }`     |
+| `{ HslStringColorPicker }`    | `"hsl(0, 0%, 100%)"`               |
+| `{ HslaStringColorPicker }`   | `"hsla(0, 0%, 100%, 1)"`           |
+| `{ HsvColorPicker }`          | `{ h: 0, s: 0, v: 100 }`           |
+| `{ HsvaColorPicker }`         | `{ h: 0, s: 0, v: 100, a: 1 }`     |
+| `{ HsvStringColorPicker }`    | `"hsv(0, 0%, 100%)"`               |
+| `{ HsvaStringColorPicker }`   | `"hsva(0, 0%, 100%, 1)"`           |
+| `{ OklchColorPicker }`        | `{ l: 1, c: 0, h: 0 }`             |
+| `{ OklchaColorPicker }`       | `{ l: 1, c: 0, h: 0, a: 1 }`       |
+| `{ OklchStringColorPicker }`  | `"oklch(1 0 0)"`                   |
+| `{ OklchaStringColorPicker }` | `"oklch(1 0 0 / 1)"`               |
 
 #### Code example
 
@@ -128,6 +133,16 @@ const YourComponent = () => {
 [Live demo →](https://codesandbox.io/s/react-colorful-rgb-o9q0t)
 
 </details>
+
+### OKLCH
+
+The OKLCH pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
+
+```jsx
+<OklchColorPicker color={color} onChange={setColor} gamut="p3" />
+```
+
+They need a newer browser (see [Browser Support](#browser-support)) and weigh about 6 KB instead of 3 KB.
 
 ## Customization
 
@@ -253,6 +268,8 @@ This will correct the types and allow you to use **react-colorful** along with m
 It would be an easier task to list all of the browsers and versions that **react-colorful** does not support! We regularly test against browser versions going all the way back to 2013 and this includes IE11.
 
 **react-colorful** works out-of-the-box for most browsers, regardless of version, and only requires an `Object.assign` polyfill be provided for full IE11 support.
+
+The [OKLCH pickers](#oklch) need Chrome 111, Safari 16.2 or Firefox 127 and newer: about 94.5% of users ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space)).
 
 ## Why react-colorful?
 
