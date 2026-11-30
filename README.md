@@ -23,6 +23,7 @@
 - 🛡 **Bulletproof**: Written in strict TypeScript and has 100% test coverage.
 - 🗂 **Typed**: Ships with [types included](#typescript-support)
 - 😍 **Simple**: The interface is straightforward and easy to use.
+- 🎨 **Versatile**: Supports HEX, RGB, HSL, HSV and OKLCH.
 - 👫 **Cross-browser**: Works out-of-the-box for most browsers, regardless of version.
 - 📲 **Mobile-friendly**: Supports mobile devices and touch screens.
 - 💬 **Accessible**: Follows the [WAI-ARIA](https://www.w3.org/WAI/standards-guidelines/aria/) guidelines to support users of assistive technologies.
