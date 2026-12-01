@@ -18,7 +18,7 @@
     }
   },
   "scripts": {
-    "lint": "eslint src/**/*.{ts,tsx} demo/src/**/*.{ts,tsx}",
+    "lint": "eslint 'src/**/*.{ts,tsx}' 'demo/src/**/*.{ts,tsx}'",
     "size": "npm run build && size-limit",
     "check-types": "tsc --noEmit true",
     "test": "vitest run --coverage",

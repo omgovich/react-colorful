@@ -48,7 +48,7 @@ const anyPicker = (Picker: unknown) => Picker as React.ComponentType<PickerProps
 
 // The same color in an sRGB and a P3 picker, side by side: on a P3 screen the right edge of
 // the P3 square is visibly more vivid (greens most of all)
-const OklchGamuts = (props: PickerProps) => (
+const OklchGamuts = (props: PickerProps): JSX.Element => (
   <div style={{ display: "flex", gap: 24, textAlign: "center" }}>
     <div>
       <OklchStringColorPicker {...(props as React.ComponentProps<typeof OklchStringColorPicker>)} />
