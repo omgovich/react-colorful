@@ -6,14 +6,14 @@
 - **Lint:** `npm run lint`
 - **Type check:** `npm run check-types`
 - **Test (with coverage):** `npm run test`
-- **Test single file:** `npx jest tests/utils.test.js`
-- **Test single case:** `npx jest tests/components.test.js -t "HexColorPicker"`
+- **Test single file:** `npx vitest run tests/utils.test.js`
+- **Test single case:** `npx vitest run tests/components.test.jsx -t "Works with no props"` (`-t` matches test names)
 - **Bundle size check:** `npm run size` (per-picker budgets live in the `size-limit` section of package.json)
-- **Demo dev server:** `npm run start-demo`
+- **Demo dev server:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network
 
 ## Key constraint: bundle size
 
-Every picker has a hard budget (3–3.3 KB depending on the picker) enforced by the `size-limit` section of package.json. Since size-limit v11 the metric is minified + **brotli** of an esbuild bundle — don't compare these numbers against gzip figures from older tooling. This shapes all code decisions: `Object.assign` over spread (smaller output), keyCodes over key strings, no dependencies, manually optimized algorithms. Always run `npm run size` after changes that add code.
+Every picker has a hard budget (3–3.5 KB depending on the picker; about 6 KB for the OKLCH ones, which have their own gamut math and gradients) enforced by the `size-limit` section of package.json. Since size-limit v11 the metric is minified + **brotli** of an esbuild bundle — don't compare these numbers against gzip figures from older tooling. This shapes all code decisions in the classic pickers: `Object.assign` over spread (smaller output), keyCodes over key strings, no dependencies, manually optimized algorithms. The OKLCH code favours readability over the last bytes (object spread is fine there), as long as it stays within its budget and out of the classic pickers' bundles. Always run `npm run size` after changes that add code.
 
 ## Architecture
 
@@ -21,11 +21,13 @@ A ~3.1 KB color picker component library for React. Zero dependencies.
 
 ### Internal color model: HSVA
 
-All pickers convert to/from HSVA (Hue/Saturation/Value/Alpha) internally. The external API varies by component (hex string, RGB object, HSL string, etc.) but the internal representation is always HSVA. Conversions live in `src/utils/convert.ts`.
+All pickers but the OKLCH ones convert to/from HSVA (Hue/Saturation/Value/Alpha) internally. The external API varies by component (hex string, RGB object, HSL string, etc.) but the internal representation is HSVA. Conversions live in `src/utils/convert.ts`.
+
+The OKLCH pickers keep Okhsv instead (`OkhsvaColor`, `{ h, s, v, a }` with s, v and a in 0..1), Björn Ottosson's HSV built on OKLab, taken against the exact sRGB or P3 gamut; colors still come in and go out as OKLCH. The OKLab pickers are the same pickers with OKLab in and out (`src/utils/oklab.ts` converts). The Okhsv math and the gamut's cusp live in `src/utils/okhsv.ts`, the gradients of the square and the hue bar in `src/utils/okhsvGradients.ts`, the conversions and strings in `src/utils/oklch.ts` (`oklch()` and `oklab()` strings are read by `src/utils/colorFunction.ts`); the components in `src/components/common/Okhsv*.tsx` (`OkhsvPicker`, `OkhsvSaturation`, `OkhsvHue`, `OkhsvAlpha`, like `ColorPicker`, `Saturation`, `Hue`, `Alpha`). Their wrappers pass a `GamutColorModel`, whose conversions also take the gamut; `OkhsvPicker` binds it to the `gamut` prop for the hook. Don't call functions (including `React.memo`) at the top level of the OKLCH and Okhsv modules: the bundler keeps such calls, and the OKLCH code then lands in every picker's bundle.
 
 ### ColorModel pattern
 
-Every picker is a thin wrapper that passes a `ColorModel<T>` to a shared base component. A `ColorModel` defines four things: `defaultColor`, `toHsva()`, `fromHsva()`, `equal()`. To add a new color format, define a new `ColorModel` constant and wrap `ColorPicker` (or `AlphaColorPicker` for formats with opacity).
+Every picker is a thin wrapper that passes a `ColorModel<T>` to a shared base component. A `ColorModel` defines four things: `defaultColor`, `toInternal()` and `fromInternal()` (to and from the internal HSVA), `equal()`. To add a new color format, define a new `ColorModel` constant and wrap `ColorPicker` (or `AlphaColorPicker` for formats with opacity).
 
 ### Component hierarchy
 
@@ -37,7 +39,7 @@ Every picker is a thin wrapper that passes a `ColorModel<T>` to a shared base co
 
 ### State management
 
-`useColorManipulation` is the central hook. It holds HSVA state, converts between HSVA and the picker's external format via the `ColorModel`, and fires `onChange`/`onChangeEnd` callbacks. `onChange` fires on every pointer move; `onChangeEnd` fires on pointer-up or key-up. The hook preserves hue/saturation when brightness goes to 0 or 1 (a common color picker UX issue).
+`useColorManipulation` is the central hook. It holds HSVA state, converts between HSVA and the picker's external format via the `ColorModel`, and fires `onChange`/`onChangeEnd` callbacks. `onChange` fires on every pointer move; `onChangeEnd` fires on pointer-up or key-up. The hook preserves hue/saturation when brightness goes to 0 or 1 (a common color picker UX issue). A new `colorModel` (an OKLCH picker's `gamut`) redraws the current color with it, without firing `onChange`, so a picker's model has to be stable: a module-level constant, never an object built in render (every render would redraw). `ColorModel` and the hook take the internal type as a second parameter, HSVA by default.
 
 ### CSS
 
@@ -56,11 +58,12 @@ Releases are automated with [Changesets](https://changesets.dev) and `.github/wo
 
 ## Testing
 
-Tests use `@testing-library/react` with `jest-esm-jsx-transform` for JSX in `.js` test files. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.js` for both.
+Tests run on Vitest (`vitest.config.mjs`, jsdom, Jest-style globals plus `vi`) with `@testing-library/react`. Test files with JSX are `.jsx`. CSS imports resolve to `tests/__mocks__/styles.css.mock.ts`, which keeps snapshots free of the stylesheet. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.jsx` for both.
 
 ## Code style
 
 - Prettier with 100 char line width
 - Strict TypeScript, no `any`
+- In a parsing regex, spell a number as `-?(?:\d+\.|\.)?\d+`, never `-?\d*\.?\d+`: both accept the same strings, but the short form backtracks in O(n²) on a long run of digits. The "Parses a long string of digits" test in `tests/utils.test.js` catches it; add new string parsers there
 - Do not add "Co-Authored-By" lines to commits or "Generated with Claude Code" to PR descriptions
 - Update README.md when public API changes (new props, new components, changed behavior)

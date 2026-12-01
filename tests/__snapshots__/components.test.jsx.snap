@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Accepts any valid \`div\` attributes 1`] = `
 <div
@@ -12,6 +12,7 @@ exports[`Accepts any valid \`div\` attributes 1`] = `
   >
     <div
       aria-label="Color"
+      aria-valuenow="0"
       aria-valuetext="Saturation 0%, Brightness 0%"
       class="react-colorful__interactive"
       role="slider"
@@ -73,6 +74,7 @@ exports[`Renders proper alpha color picker markup 1`] = `
   >
     <div
       aria-label="Color"
+      aria-valuenow="100"
       aria-valuetext="Saturation 100%, Brightness 100%"
       class="react-colorful__interactive"
       role="slider"
@@ -117,6 +119,7 @@ exports[`Renders proper alpha color picker markup 1`] = `
   >
     <div
       class="react-colorful__alpha-gradient"
+      style="background-image: linear-gradient(90deg, rgba(255, 0, 0, 0), rgb(255, 0, 0));"
     />
     <div
       aria-label="Alpha"
@@ -152,6 +155,7 @@ exports[`Renders proper color picker markup 1`] = `
   >
     <div
       aria-label="Color"
+      aria-valuenow="100"
       aria-valuetext="Saturation 100%, Brightness 100%"
       class="react-colorful__interactive"
       role="slider"
@@ -204,6 +208,7 @@ exports[`Works with no props 1`] = `
   >
     <div
       aria-label="Color"
+      aria-valuenow="0"
       aria-valuetext="Saturation 0%, Brightness 0%"
       class="react-colorful__interactive"
       role="slider"

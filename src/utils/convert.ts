@@ -21,7 +21,7 @@ export const hexToRgba = (hex: string): RgbaColor => {
       r: parseInt(hex[0] + hex[0], 16),
       g: parseInt(hex[1] + hex[1], 16),
       b: parseInt(hex[2] + hex[2], 16),
-      a: hex.length === 4 ? round(parseInt(hex[3] + hex[3], 16) / 255, 2) : 1,
+      a: hex.length === 4 ? parseInt(hex[3] + hex[3], 16) / 255 : 1,
     };
   }
 
@@ -29,18 +29,20 @@ export const hexToRgba = (hex: string): RgbaColor => {
     r: parseInt(hex.substring(0, 2), 16),
     g: parseInt(hex.substring(2, 4), 16),
     b: parseInt(hex.substring(4, 6), 16),
-    a: hex.length === 8 ? round(parseInt(hex.substring(6, 8), 16) / 255, 2) : 1,
+    a: hex.length === 8 ? parseInt(hex.substring(6, 8), 16) / 255 : 1,
   };
 };
 
-export const parseHue = (value: string, unit = "deg"): number => {
+export const parseHue = (value: string | number, unit = "deg"): number => {
   const hue = Number(value) * (angleUnits[unit.toLowerCase()] || 1);
   // Wrap out-of-range angles (`-90deg`, `1.5turn`), but keep 360 as the slider's right end
   return hue < 0 || hue > 360 ? ((hue % 360) + 360) % 360 : hue;
 };
 
 export const hslaStringToHsva = (hslString: string): HsvaColor => {
-  const matcher = /hsla?\(?\s*(-?\d*\.?\d+)(deg|rad|grad|turn)?[,\s]+(-?\d*\.?\d+)%?[,\s]+(-?\d*\.?\d+)%?,?\s*[/\s]*(-?\d*\.?\d+)?(%)?\s*\)?/i;
+  // A number is `(?:\d+\.|\.)?\d+` and not `\d*\.?\d+`: both can take the same digits, so a failed match
+  // tried every split of a long run of digits, which made it quadratic
+  const matcher = /hsla?\(?\s*(-?(?:\d+\.|\.)?\d+)(deg|rad|grad|turn)?[,\s]+(-?(?:\d+\.|\.)?\d+)%?[,\s]+(-?(?:\d+\.|\.)?\d+)%?,?\s*[/\s]*(-?(?:\d+\.|\.)?\d+)?(%)?\s*\)?/i;
   const match = matcher.exec(hslString);
 
   if (!match) return { h: 0, s: 0, v: 0, a: 1 };
@@ -65,8 +67,6 @@ export const hslaToHsva = ({ h, s, l, a }: HslaColor): HsvaColor => {
     a,
   };
 };
-
-export const hsvaToHex = (hsva: HsvaColor): string => rgbaToHex(hsvaToRgba(hsva));
 
 export const hsvaToHsla = ({ h, s, v, a }: HsvaColor): HslaColor => {
   const hh = ((200 - s) * v) / 100;
@@ -129,7 +129,7 @@ export const hsvaToRgbaString = (hsva: HsvaColor): string => {
 };
 
 export const hsvaStringToHsva = (hsvString: string): HsvaColor => {
-  const matcher = /hsva?\(?\s*(-?\d*\.?\d+)(deg|rad|grad|turn)?[,\s]+(-?\d*\.?\d+)%?[,\s]+(-?\d*\.?\d+)%?,?\s*[/\s]*(-?\d*\.?\d+)?(%)?\s*\)?/i;
+  const matcher = /hsva?\(?\s*(-?(?:\d+\.|\.)?\d+)(deg|rad|grad|turn)?[,\s]+(-?(?:\d+\.|\.)?\d+)%?[,\s]+(-?(?:\d+\.|\.)?\d+)%?,?\s*[/\s]*(-?(?:\d+\.|\.)?\d+)?(%)?\s*\)?/i;
   const match = matcher.exec(hsvString);
 
   if (!match) return { h: 0, s: 0, v: 0, a: 1 };
@@ -145,7 +145,7 @@ export const hsvaStringToHsva = (hsvString: string): HsvaColor => {
 export const hsvStringToHsva = hsvaStringToHsva;
 
 export const rgbaStringToHsva = (rgbaString: string): HsvaColor => {
-  const matcher = /rgba?\(?\s*(-?\d*\.?\d+)(%)?[,\s]+(-?\d*\.?\d+)(%)?[,\s]+(-?\d*\.?\d+)(%)?,?\s*[/\s]*(-?\d*\.?\d+)?(%)?\s*\)?/i;
+  const matcher = /rgba?\(?\s*(-?(?:\d+\.|\.)?\d+)(%)?[,\s]+(-?(?:\d+\.|\.)?\d+)(%)?[,\s]+(-?(?:\d+\.|\.)?\d+)(%)?,?\s*[/\s]*(-?(?:\d+\.|\.)?\d+)?(%)?\s*\)?/i;
   const match = matcher.exec(rgbaString);
 
   if (!match) return { h: 0, s: 0, v: 0, a: 1 };
@@ -165,8 +165,12 @@ const format = (number: number) => {
   return hex.length < 2 ? "0" + hex : hex;
 };
 
-export const rgbaToHex = ({ r, g, b, a }: RgbaColor): string => {
-  const alphaHex = a < 1 ? format(round(a * 255)) : "";
+// The alpha of a HEX is a whole byte: take the exact alpha, not the 2 decimals of `hsvaToRgba`.
+// The inner `round` drops float noise (0.05 added ten times is 0.49999999999999994) before picking the byte
+export const hsvaToHex = (hsva: HsvaColor): string => {
+  const { r, g, b } = hsvaToRgba(hsva);
+  const byte = round(round(hsva.a * 255, 12));
+  const alphaHex = byte < 255 ? format(byte) : "";
   return "#" + format(r) + format(g) + format(b) + alphaHex;
 };
 
@@ -184,7 +188,7 @@ export const rgbaToHsva = ({ r, g, b, a }: RgbaColor): HsvaColor => {
     : 0;
 
   // Do not round the result: rounding the internal HSVA representation loses precision,
-  // making `fromHsva(toHsva(color))` drift (e.g. RGB channels change when only alpha does)
+  // making `fromInternal(toInternal(color))` drift (e.g. RGB channels change when only alpha does)
   return {
     h: 60 * (hh < 0 ? hh + 6 : hh),
     s: max ? (delta / max) * 100 : 0,

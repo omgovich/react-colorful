@@ -1,13 +1,12 @@
+import React from "react";
+import { render, cleanup } from "@testing-library/react";
+import { HexColorPicker, HexAlphaColorPicker } from "../src";
+
 // The default CSS mock has no markup; use one with an SVG data URL like the real stylesheet.
-// `require` instead of `import` keeps the mock registered before the library loads.
-jest.mock("./__mocks__/styles.css.mock.ts", () => ({
-  __esModule: true,
+// Vitest hoists `vi.mock` above the imports.
+vi.mock("./__mocks__/styles.css.mock.ts", () => ({
   default: ".a{background:url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\"/>')}",
 }));
-
-const React = require("react");
-const { render, cleanup } = require("@testing-library/react");
-const { HexColorPicker, HexAlphaColorPicker } = require("../src");
 
 afterEach(cleanup);
 

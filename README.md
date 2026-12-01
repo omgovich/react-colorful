@@ -1,28 +1,14 @@
 <div align="center">
-  <a href="https://omgovich.github.io/react-colorful">
-    <img src="demo/src/assets/design.png" width="229" height="233" alt="react-colorful" />
-  </a>
+  <a href="https://react-colorful.com"><img src="demo/src/assets/design.png" width="229" height="233" alt="react-colorful" /></a>
 </div>
 
 <div align="center">
-  <a href="https://npmjs.org/package/react-colorful">
-    <img alt="npm" src="https://img.shields.io/npm/v/react-colorful.svg?labelColor=da248d&color=6ead0a" />
-  </a>
-  <a href="https://github.com/omgovich/react-colorful/actions">
-    <img alt="build" src="https://img.shields.io/github/workflow/status/omgovich/react-colorful/Node.js%20CI/master.svg?labelColor=da248d&color=6ead0a" />
-  </a>
-  <a href="https://codecov.io/gh/omgovich/react-colorful">
-    <img alt="coverage" src="https://img.shields.io/codecov/c/github/omgovich/react-colorful.svg?labelColor=da248d&color=6ead0a" />
-  </a>
-  <a href="https://npmjs.org/package/react-colorful">
-    <img alt="no dependencies" src="https://badgen.net/bundlephobia/dependency-count/react-colorful?labelColor=da248d&color=6ead0a" />
-  </a>
-  <a href="https://bundlephobia.com/result?p=react-colorful">
-    <img alt="tree-shakeable" src="https://badgen.net/bundlephobia/tree-shaking/react-colorful?labelColor=da248d&color=6ead0a" />
-  </a>
-  <a href="https://npmjs.org/package/react-colorful">
-    <img alt="types included" src="https://badgen.net/npm/types/react-colorful?labelColor=da248d&color=6ead0a" />
-  </a>
+  <a href="https://npmjs.org/package/react-colorful"><img alt="npm" src="https://img.shields.io/npm/v/react-colorful.svg?labelColor=da248d&color=6ead0a" /></a>
+  <a href="https://github.com/omgovich/react-colorful/actions"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/omgovich/react-colorful/node.yml?branch=master&labelColor=da248d&color=6ead0a" /></a>
+  <a href="https://codecov.io/gh/omgovich/react-colorful"><img alt="coverage" src="https://img.shields.io/codecov/c/github/omgovich/react-colorful.svg?labelColor=da248d&color=6ead0a" /></a>
+  <a href="https://npmjs.org/package/react-colorful"><img alt="no dependencies" src="https://img.shields.io/badge/dependencies-0-6ead0a?labelColor=da248d" /></a>
+  <a href="https://bundlephobia.com/result?p=react-colorful"><img alt="tree-shakeable" src="https://img.shields.io/badge/tree--shakeable-yes-6ead0a?labelColor=da248d" /></a>
+  <a href="https://npmjs.org/package/react-colorful"><img alt="types included" src="https://badgen.net/npm/types/react-colorful?labelColor=da248d&color=6ead0a" /></a>
 </div>
 
 <div align="center">
@@ -37,6 +23,7 @@
 - 🛡 **Bulletproof**: Written in strict TypeScript and has 100% test coverage.
 - 🗂 **Typed**: Ships with [types included](#typescript-support)
 - 😍 **Simple**: The interface is straightforward and easy to use.
+- 🎨 **Versatile**: Supports HEX, RGB, HSL, HSV, OKLCH and OKLab.
 - 👫 **Cross-browser**: Works out-of-the-box for most browsers, regardless of version.
 - 📲 **Mobile-friendly**: Supports mobile devices and touch screens.
 - 💬 **Accessible**: Follows the [WAI-ARIA](https://www.w3.org/WAI/standards-guidelines/aria/) guidelines to support users of assistive technologies.
@@ -44,7 +31,7 @@
 
 ## Live demos
 
-- [Website](https://omgovich.github.io/react-colorful)
+- [Website](https://react-colorful.com)
 - [HEX Color Picker (CodeSandbox)](https://codesandbox.io/s/react-colorful-demo-u5vwp)
 - [RGBA Color Picker (CodeSandbox)](https://codesandbox.io/s/react-colorful-rgb-o9q0t)
 
@@ -104,29 +91,37 @@ All pickers also accept every property that a regular `div` tag does (`className
 
 ## Supported Color Models
 
-We provide 12 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
+We provide 20 additional color picker components for different color models, unless your app needs a HEX string as an input/output format.
 
 <details>
   <summary>How to use another color model</summary>
 
 #### Available pickers
 
-| Import                      | Value example                      |
-| --------------------------- | ---------------------------------- |
-| `{ HexColorPicker }`        | `"#ffffff"`                        |
-| `{ HexAlphaColorPicker }`   | `"#ffffff88"`                      |
-| `{ RgbColorPicker }`        | `{ r: 255, g: 255, b: 255 }`       |
-| `{ RgbaColorPicker }`       | `{ r: 255, g: 255, b: 255, a: 1 }` |
-| `{ RgbStringColorPicker }`  | `"rgb(255, 255, 255)"`             |
-| `{ RgbaStringColorPicker }` | `"rgba(255, 255, 255, 1)"`         |
-| `{ HslColorPicker }`        | `{ h: 0, s: 0, l: 100 }`           |
-| `{ HslaColorPicker }`       | `{ h: 0, s: 0, l: 100, a: 1 }`     |
-| `{ HslStringColorPicker }`  | `"hsl(0, 0%, 100%)"`               |
-| `{ HslaStringColorPicker }` | `"hsla(0, 0%, 100%, 1)"`           |
-| `{ HsvColorPicker }`        | `{ h: 0, s: 0, v: 100 }`           |
-| `{ HsvaColorPicker }`       | `{ h: 0, s: 0, v: 100, a: 1 }`     |
-| `{ HsvStringColorPicker }`  | `"hsv(0, 0%, 100%)"`               |
-| `{ HsvaStringColorPicker }` | `"hsva(0, 0%, 100%, 1)"`           |
+| Import                        | Value example                      |
+| ----------------------------- | ---------------------------------- |
+| `{ HexColorPicker }`          | `"#ffffff"`                        |
+| `{ HexAlphaColorPicker }`     | `"#ffffff88"`                      |
+| `{ RgbColorPicker }`          | `{ r: 255, g: 255, b: 255 }`       |
+| `{ RgbaColorPicker }`         | `{ r: 255, g: 255, b: 255, a: 1 }` |
+| `{ RgbStringColorPicker }`    | `"rgb(255, 255, 255)"`             |
+| `{ RgbaStringColorPicker }`   | `"rgba(255, 255, 255, 1)"`         |
+| `{ HslColorPicker }`          | `{ h: 0, s: 0, l: 100 }`           |
+| `{ HslaColorPicker }`         | `{ h: 0, s: 0, l: 100, a: 1 }`     |
+| `{ HslStringColorPicker }`    | `"hsl(0, 0%, 100%)"`               |
+| `{ HslaStringColorPicker }`   | `"hsla(0, 0%, 100%, 1)"`           |
+| `{ HsvColorPicker }`          | `{ h: 0, s: 0, v: 100 }`           |
+| `{ HsvaColorPicker }`         | `{ h: 0, s: 0, v: 100, a: 1 }`     |
+| `{ HsvStringColorPicker }`    | `"hsv(0, 0%, 100%)"`               |
+| `{ HsvaStringColorPicker }`   | `"hsva(0, 0%, 100%, 1)"`           |
+| `{ OklchColorPicker }`        | `{ l: 1, c: 0, h: 0 }`             |
+| `{ OklchaColorPicker }`       | `{ l: 1, c: 0, h: 0, a: 1 }`       |
+| `{ OklchStringColorPicker }`  | `"oklch(1 0 0)"`                   |
+| `{ OklchaStringColorPicker }` | `"oklch(1 0 0 / 1)"`               |
+| `{ OklabColorPicker }`        | `{ l: 1, a: 0, b: 0 }`             |
+| `{ OklabaColorPicker }`       | `{ l: 1, a: 0, b: 0, alpha: 1 }`   |
+| `{ OklabStringColorPicker }`  | `"oklab(1 0 0)"`                   |
+| `{ OklabaStringColorPicker }` | `"oklab(1 0 0 / 1)"`               |
 
 #### Code example
 
@@ -142,6 +137,16 @@ const YourComponent = () => {
 [Live demo →](https://codesandbox.io/s/react-colorful-rgb-o9q0t)
 
 </details>
+
+### OKLCH and OKLab
+
+The OKLCH and OKLab pickers take one more prop, `gamut`: `"srgb"` (default) or `"p3"` for wide-gamut [Display P3](https://webkit.org/blog/10042/wide-gamut-color-in-css-with-display-p3/) colors.
+
+```jsx
+<OklchColorPicker color={color} onChange={setColor} gamut="p3" />
+```
+
+They need a newer browser (see [Browser Support](#browser-support)) and weigh about 6 KB instead of 3 KB.
 
 ## Customization
 
@@ -268,6 +273,8 @@ It would be an easier task to list all of the browsers and versions that **react
 
 **react-colorful** works out-of-the-box for most browsers, regardless of version, and only requires an `Object.assign` polyfill be provided for full IE11 support.
 
+The [OKLCH and OKLab pickers](#oklch-and-oklab) need Chrome 111, Safari 16.2 or Firefox 127 and newer: about 94.5% of users ([caniuse](https://caniuse.com/mdn-css_types_gradient_linear-gradient_interpolation_color_space)).
+
 ## Why react-colorful?
 
 Today each dependency drags more dependencies and increases your project’s bundle size uncontrollably. But size is very important for everything that intends to work in a browser.
@@ -278,14 +285,16 @@ Today each dependency drags more dependencies and increases your project’s bun
 - built with hooks and functional components only (no classes and polyfills for them);
 - ships only a minimal amount of manually optimized color conversion algorithms (while most of the popular pickers import entire color manipulation libraries that increase the bundle size by more than 10 KB and make your app slower).
 
-To show you the problem that **react-colorful** is trying to solve, we have performed a simple benchmark (using [bundlephobia.com](https://bundlephobia.com)) against popular React color picker libraries:
+To show you the problem that **react-colorful** is trying to solve, we have compared the bundle size of popular React color picker libraries:
 
-| Name               | Bundle size                                                                                                                        | Bundle size (gzip)                                                                                                                    | Dependencies                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **react-colorful** | [![](https://badgen.net/bundlephobia/min/react-colorful?color=6ead0a&label=)](https://bundlephobia.com/result?p=react-colorful)    | [![](https://badgen.net/bundlephobia/minzip/react-colorful?color=6ead0a&label=)](https://bundlephobia.com/result?p=react-colorful)    | [![](https://badgen.net/bundlephobia/dependency-count/react-colorful?color=6ead0a&label=)](https://bundlephobia.com/result?p=react-colorful)    |
-| react-color        | [![](https://badgen.net/bundlephobia/min/react-color?color=red&label=)](https://bundlephobia.com/result?p=react-color)             | [![](https://badgen.net/bundlephobia/minzip/react-color?color=red&label=)](https://bundlephobia.com/result?p=react-color)             | [![](https://badgen.net/bundlephobia/dependency-count/react-color?color=red&label=)](https://bundlephobia.com/result?p=react-color)             |
-| react-input-color  | [![](https://badgen.net/bundlephobia/min/react-input-color?color=red&label=)](https://bundlephobia.com/result?p=react-input-color) | [![](https://badgen.net/bundlephobia/minzip/react-input-color?color=red&label=)](https://bundlephobia.com/result?p=react-input-color) | [![](https://badgen.net/bundlephobia/dependency-count/react-input-color?color=red&label=)](https://bundlephobia.com/result?p=react-input-color) |
-| rc-color-picker    | [![](https://badgen.net/bundlephobia/min/rc-color-picker?color=red&label=)](https://bundlephobia.com/result?p=rc-color-picker)     | [![](https://badgen.net/bundlephobia/minzip/rc-color-picker?color=red&label=)](https://bundlephobia.com/result?p=rc-color-picker)     | [![](https://badgen.net/bundlephobia/dependency-count/rc-color-picker?color=red&label=)](https://bundlephobia.com/result?p=rc-color-picker)     |
+| Name               | Bundle size | Bundle size (gzip) | Dependencies |
+| ------------------ | ----------: | -----------------: | -----------: |
+| **react-colorful** | **14.1 KB** |         **4.8 KB** |        **0** |
+| react-color        |    151.2 KB |            44.3 KB |            7 |
+| react-input-color  |     56.2 KB |            20.5 KB |            6 |
+| rc-color-picker    |    121.0 KB |            37.2 KB |            5 |
+
+Measured in November 2026 for the latest version of each package: the whole package bundled with esbuild, minified and gzipped, with React excluded. A single tree-shaken `HexColorPicker` is 3.4 KB gzipped, while react-color is not tree-shakeable: importing only its `ChromePicker` still adds 44.1 KB.
 
 ## Projects using react-colorful
 

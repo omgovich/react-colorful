@@ -1,5 +1,5 @@
 import React from "react";
-import { render, cleanup, fireEvent } from "@testing-library/react";
+import { render, cleanup, fireEvent, act } from "@testing-library/react";
 import {
   HexColorInput,
   HexColorPicker,
@@ -17,6 +17,9 @@ import {
   HsvaStringColorPicker,
   HexAlphaColorPicker,
 } from "../src";
+import { ColorPicker } from "../src/components/common/ColorPicker";
+import { hexToHsva, hsvaToHex } from "../src/utils/convert";
+import { equalHex } from "../src/utils/compare";
 
 afterEach(cleanup);
 
@@ -25,10 +28,10 @@ afterEach(cleanup);
 class FakeMouseEvent extends MouseEvent {
   constructor(type, values = {}) {
     super(type, { buttons: 1, bubbles: true, ...values });
-
-    Object.assign(this, {
-      pageX: values.pageX || 0,
-      pageY: values.pageY || 0,
+    // jsdom's `pageX` and `pageY` are getters: shadow them with own properties
+    Object.defineProperties(this, {
+      pageX: { value: values.pageX || 0 },
+      pageY: { value: values.pageY || 0 },
     });
   }
 }
@@ -72,14 +75,14 @@ it("Accepts an additional `className`", () => {
 });
 
 it("Doesn't trigger `onChange` after mounting", () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   render(<HexColorPicker color="#c62182" onChange={handleChange} />);
 
   expect(handleChange).not.toHaveReturned();
 });
 
 it("Doesn't trigger `onChange` after controlled rerender", () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const { rerender } = render(<HexColorPicker color="#c62182" onChange={handleChange} />);
 
   rerender(<HexColorPicker color="#c72282" onChange={handleChange} />);
@@ -88,7 +91,7 @@ it("Doesn't trigger `onChange` after controlled rerender", () => {
 });
 
 it("Doesn't call `onChange` when user changes a hue of a grayscale color", () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const { container } = render(<HexColorPicker color="#000" onChange={handleChange} />);
   const hue = container.querySelector(".react-colorful__hue .react-colorful__interactive");
 
@@ -99,7 +102,7 @@ it("Doesn't call `onChange` when user changes a hue of a grayscale color", () =>
 });
 
 it("Triggers `onChange` after a mouse interaction", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const result = render(<RgbaColorPicker onChange={handleChange} />);
   const saturation = result.container.querySelector(
     ".react-colorful__saturation .react-colorful__interactive"
@@ -119,8 +122,8 @@ it.each([
   ["alpha", 1, 4],
   ["alpha", 2, 2],
 ])("Ignores mouse button %s/%s when starting an interaction", (control, button, buttons) => {
-  const handleChange = jest.fn();
-  const handleChangeEnd = jest.fn();
+  const handleChange = vi.fn();
+  const handleChangeEnd = vi.fn();
   const { container } = render(
     <RgbaColorPicker
       color={{ r: 255, g: 0, b: 0, a: 1 }}
@@ -154,7 +157,7 @@ it.each([
 });
 
 it("Triggers `onChangeEnd` after a mouse interaction", async () => {
-  const handleChangeEnd = jest.fn((rgba) => rgba);
+  const handleChangeEnd = vi.fn((rgba) => rgba);
   const result = render(<RgbaColorPicker onChangeEnd={handleChangeEnd} />);
   const saturation = result.container.querySelector(
     ".react-colorful__saturation .react-colorful__interactive"
@@ -171,7 +174,7 @@ it("Triggers `onChangeEnd` after a mouse interaction", async () => {
 });
 
 it("Triggers `onChangeEnd` after a touch interaction", async () => {
-  const handleChangeEnd = jest.fn((hsv) => hsv);
+  const handleChangeEnd = vi.fn((hsv) => hsv);
   const initialValue = { h: 0, s: 100, v: 100 };
   const result = render(
     <HsvColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />
@@ -189,7 +192,7 @@ it("Triggers `onChangeEnd` after a touch interaction", async () => {
 });
 
 it("Triggers `onChangeEnd` after a keyboard interaction", async () => {
-  const handleChangeEnd = jest.fn((hex) => hex);
+  const handleChangeEnd = vi.fn((hex) => hex);
   const initialValue = "#ff0000";
   const result = render(
     <HexColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />
@@ -208,8 +211,8 @@ it("Triggers `onChangeEnd` after a keyboard interaction", async () => {
 });
 
 it("Doesn't trigger `onChangeEnd` if the color didn't change", async () => {
-  const handleChange = jest.fn();
-  const handleChangeEnd = jest.fn();
+  const handleChange = vi.fn();
+  const handleChangeEnd = vi.fn();
   // White is at saturation's top-left corner (s=0, v=100)
   const result = render(
     <HexColorPicker color="#ffffff" onChange={handleChange} onChangeEnd={handleChangeEnd} />
@@ -227,7 +230,7 @@ it("Doesn't trigger `onChangeEnd` if the color didn't change", async () => {
 });
 
 it("Triggers `onChangeEnd` when the pointer is released outside of the window", async () => {
-  const handleChangeEnd = jest.fn();
+  const handleChangeEnd = vi.fn();
   const result = render(<RgbaColorPicker onChangeEnd={handleChangeEnd} />);
   const saturation = result.container.querySelector(
     ".react-colorful__saturation .react-colorful__interactive"
@@ -244,9 +247,34 @@ it("Triggers `onChangeEnd` when the pointer is released outside of the window", 
   expect(handleChangeEnd).toHaveReturnedTimes(1);
 });
 
+it("Sends the last move's color to `onChangeEnd` when released before the move renders", async () => {
+  const handleChange = vi.fn((hex) => hex);
+  const handleChangeEnd = vi.fn((hex) => hex);
+  const result = render(
+    <HexColorPicker color="#ffffff" onChange={handleChange} onChangeEnd={handleChangeEnd} />
+  );
+  const saturation = result.container.querySelector(
+    ".react-colorful__saturation .react-colorful__interactive"
+  );
+
+  fireEvent(saturation, new FakeMouseEvent("mousedown", { pageX: 55, pageY: 55 }));
+
+  // Browsers deliver a move made just before the release back to back with it, so React
+  // hasn't rendered the move when `mouseup` fires
+  act(() => {
+    window.dispatchEvent(new FakeMouseEvent("mousemove", { pageX: 0, pageY: 200 }));
+    window.dispatchEvent(new FakeMouseEvent("mouseup", { buttons: 0 }));
+  });
+
+  expect(handleChangeEnd).toHaveReturnedTimes(1);
+  expect(handleChangeEnd).toHaveReturnedWith("#000000");
+  expect(handleChange).toHaveReturnedTimes(2);
+  expect(handleChange).toHaveLastReturnedWith("#000000");
+});
+
 it("Doesn't trigger `onChangeEnd` if the color prop was updated mid-drag", async () => {
-  const handleChange = jest.fn();
-  const handleChangeEnd = jest.fn();
+  const handleChange = vi.fn();
+  const handleChangeEnd = vi.fn();
   const { container, rerender } = render(
     <RgbaColorPicker onChangeEnd={handleChangeEnd} onChange={handleChange} />
   );
@@ -276,7 +304,7 @@ it("Doesn't trigger `onChangeEnd` if the color prop was updated mid-drag", async
 });
 
 it("Triggers `onChange` after a touch interaction", async () => {
-  const handleChange = jest.fn((hsv) => hsv);
+  const handleChange = vi.fn((hsv) => hsv);
   const initialValue = { h: 0, s: 100, v: 100 };
   const result = render(<HsvColorPicker color={initialValue} onChange={handleChange} />);
   const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
@@ -288,7 +316,7 @@ it("Triggers `onChange` after a touch interaction", async () => {
 });
 
 it("Supports multitouch", async () => {
-  const handleChange = jest.fn((hsva) => hsva);
+  const handleChange = vi.fn((hsva) => hsva);
   const initialValue = { h: 0, s: 100, v: 100, a: 0 };
   const result = render(<HsvaColorPicker color={initialValue} onChange={handleChange} />);
   const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
@@ -322,7 +350,7 @@ it("Supports multitouch", async () => {
 });
 
 it("Pointer doesn't follow the mouse if it was released outside of the document bounds", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const result = render(<RgbaColorPicker onChange={handleChange} />);
   const saturation = result.container.querySelector(
     ".react-colorful__saturation .react-colorful__interactive"
@@ -339,7 +367,7 @@ it("Pointer doesn't follow the mouse if it was released outside of the document 
 });
 
 it("Changes alpha channel value after an interaction", async () => {
-  const handleChange = jest.fn((hsla) => hsla);
+  const handleChange = vi.fn((hsla) => hsla);
   const initialValue = { h: 100, s: 0, l: 0, a: 0 };
 
   const result = render(<HslaColorPicker color={initialValue} onChange={handleChange} />);
@@ -354,7 +382,7 @@ it("Changes alpha channel value after an interaction", async () => {
 });
 
 it("Doesn't change RGB channels when only alpha is changed", async () => {
-  const handleChange = jest.fn((rgba) => rgba);
+  const handleChange = vi.fn((rgba) => rgba);
   const initialValue = { r: 200, g: 120, b: 35, a: 0.5 };
 
   const result = render(<RgbaColorPicker color={initialValue} onChange={handleChange} />);
@@ -369,7 +397,7 @@ it("Doesn't change RGB channels when only alpha is changed", async () => {
 });
 
 it("Doesn't change RGB string channels when only alpha is changed", async () => {
-  const handleChange = jest.fn((rgbaString) => rgbaString);
+  const handleChange = vi.fn((rgbaString) => rgbaString);
 
   const result = render(
     <RgbaStringColorPicker color="rgba(200, 120, 35, 1)" onChange={handleChange} />
@@ -384,7 +412,7 @@ it("Doesn't change RGB string channels when only alpha is changed", async () => 
 });
 
 it("Doesn't change HEX color channels when only alpha is changed", async () => {
-  const handleChange = jest.fn((hex) => hex);
+  const handleChange = vi.fn((hex) => hex);
 
   const result = render(<HexAlphaColorPicker color="#c87823" onChange={handleChange} />);
   const alpha = result.container.querySelector(
@@ -396,8 +424,47 @@ it("Doesn't change HEX color channels when only alpha is changed", async () => {
   expect(handleChange).toHaveLastReturnedWith("#c8782380");
 });
 
+it("Doesn't change the alpha of a HEX color when only hue is changed", async () => {
+  const handleChange = vi.fn((hex) => hex);
+
+  const result = render(<HexAlphaColorPicker color="#c8782381" onChange={handleChange} />);
+  const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
+
+  fireEvent(hue, new FakeMouseEvent("mousedown", { pageX: 55, pageY: 0 }));
+
+  expect(handleChange).toHaveLastReturnedWith("#23c8c881");
+});
+
+it("Keeps a HEX opaque when the alpha slider is moved to the last byte with the keyboard", async () => {
+  const handleChange = vi.fn((hex) => hex);
+
+  const result = render(<HexAlphaColorPicker color="#3366ccf2" onChange={handleChange} />);
+  const alpha = result.container.querySelector(
+    ".react-colorful__alpha .react-colorful__interactive"
+  );
+
+  fireEvent.keyDown(alpha, { keyCode: 39 });
+
+  expect(handleChange).toHaveLastReturnedWith("#3366cc");
+});
+
+it("Doesn't let float noise change the alpha byte after ten keyboard steps", async () => {
+  const handleChange = vi.fn((hex) => hex);
+
+  const result = render(<HexAlphaColorPicker color="#11223300" onChange={handleChange} />);
+  const alpha = result.container.querySelector(
+    ".react-colorful__alpha .react-colorful__interactive"
+  );
+
+  for (let i = 0; i < 10; i++) {
+    fireEvent.keyDown(alpha, { keyCode: 39 });
+  }
+
+  expect(handleChange).toHaveLastReturnedWith("#11223380");
+});
+
 it("Uses #rrggbbaa format if alpha channel value is less than 1", async () => {
-  const handleChange = jest.fn((hex) => hex);
+  const handleChange = vi.fn((hex) => hex);
   const result = render(<HexAlphaColorPicker color="#112233" onChange={handleChange} />);
   const alpha = result.container.querySelector(
     ".react-colorful__alpha .react-colorful__interactive"
@@ -412,7 +479,7 @@ it("Uses #rrggbbaa format if alpha channel value is less than 1", async () => {
 // Fast clicks on mobile devices
 // See https://github.com/omgovich/react-colorful/issues/55
 it("Doesn't react on mouse events after a touch interaction", () => {
-  const handleChange = jest.fn((hslString) => hslString);
+  const handleChange = vi.fn((hslString) => hslString);
   const result = render(<HslStringColorPicker color="hsl(100, 0%, 0%)" onChange={handleChange} />);
   const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
 
@@ -428,7 +495,7 @@ it("Doesn't react on mouse events after a touch interaction", () => {
 });
 
 it("Captures arrow keys only", async () => {
-  const handleChange = jest.fn((hex) => hex);
+  const handleChange = vi.fn((hex) => hex);
   const initialValue = "hsv(180, 90%, 90%)";
 
   const result = render(<HsvStringColorPicker color={initialValue} onChange={handleChange} />);
@@ -455,7 +522,7 @@ it("Captures arrow keys only", async () => {
 });
 
 it("Changes saturation with arrow keys", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const initialValue = { r: 80, g: 100, b: 120 };
 
   const result = render(<RgbColorPicker color={initialValue} onChange={handleChange} />);
@@ -472,7 +539,7 @@ it("Changes saturation with arrow keys", async () => {
 });
 
 it("Changes hue with arrow keys", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const initialValue = { h: 180, s: 0, l: 50, a: 1 };
 
   const result = render(<HslColorPicker color={initialValue} onChange={handleChange} />);
@@ -486,7 +553,7 @@ it("Changes hue with arrow keys", async () => {
 });
 
 it("Changes alpha with arrow keys", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
   const initialValue = { h: 180, s: 0, v: 50, a: 0.5 };
 
   const result = render(<HsvaColorPicker color={initialValue} onChange={handleChange} />);
@@ -502,7 +569,7 @@ it("Changes alpha with arrow keys", async () => {
 });
 
 it("Ignores keyboard commands if the pointer is already on a saturation edge", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
 
   // Place pointer to the left-top corner of the saturation area
   const initialValue = "hsla(200, 0%, 100%, 1)";
@@ -521,7 +588,7 @@ it("Ignores keyboard commands if the pointer is already on a saturation edge", a
 });
 
 it("Ignores keyboard commands if the pointer is already on a alpha edge", async () => {
-  const handleChange = jest.fn();
+  const handleChange = vi.fn();
 
   // Place pointer to the right side of the alpha area
   const initialValue = "hsva(0, 0%, 0%, 1)";
@@ -538,8 +605,8 @@ it("Ignores keyboard commands if the pointer is already on a alpha edge", async 
   expect(handleChange).toHaveReturnedTimes(0);
 });
 
-it("Sets proper `aria-valuetext` attribute value", async () => {
-  const handleChange = jest.fn();
+it("Sets proper ARIA value attributes", async () => {
+  const handleChange = vi.fn();
   const result = render(<RgbaStringColorPicker color="rgb(0, 0, 0, 0)" onChange={handleChange} />);
   const saturation = result.container.querySelector(
     ".react-colorful__saturation .react-colorful__interactive"
@@ -549,6 +616,7 @@ it("Sets proper `aria-valuetext` attribute value", async () => {
   );
 
   expect(saturation.getAttribute("aria-valuetext")).toBe("Saturation 0%, Brightness 0%");
+  expect(saturation.getAttribute("aria-valuenow")).toBe("0");
   expect(alpha.getAttribute("aria-valuetext")).toBe("0%");
 
   fireEvent(saturation, new FakeMouseEvent("mousedown", { pageX: 0, pageY: 0 }));
@@ -557,7 +625,13 @@ it("Sets proper `aria-valuetext` attribute value", async () => {
   fireEvent(alpha, new FakeMouseEvent("mousemove", { pageX: 500, pageY: 0 }));
 
   expect(saturation.getAttribute("aria-valuetext")).toBe("Saturation 100%, Brightness 100%");
+  expect(saturation.getAttribute("aria-valuenow")).toBe("100");
   expect(alpha.getAttribute("aria-valuetext")).toBe("100%");
+
+  fireEvent.keyDown(saturation, { keyCode: 37 }); // left
+
+  expect(saturation.getAttribute("aria-valuetext")).toBe("Saturation 95%, Brightness 100%");
+  expect(saturation.getAttribute("aria-valuenow")).toBe("95");
 });
 
 it("Accepts any valid `div` attributes", () => {
@@ -567,7 +641,7 @@ it("Accepts any valid `div` attributes", () => {
 });
 
 it("Supports any event that a regular div does", () => {
-  const handleHover = jest.fn();
+  const handleHover = vi.fn();
   const result = render(<HsvaColorPicker onMouseEnter={handleHover} />);
   fireEvent.mouseEnter(result.container.firstChild);
 
@@ -583,7 +657,7 @@ it("Renders `HexColorInput` component properly", () => {
 });
 
 it("Fires `onChange` when user changes `HexColorInput` value", () => {
-  const handleChange = jest.fn((hex) => hex);
+  const handleChange = vi.fn((hex) => hex);
   const result = render(<HexColorInput onChange={handleChange} />);
   const input = result.container.firstChild;
 
@@ -593,7 +667,7 @@ it("Fires `onChange` when user changes `HexColorInput` value", () => {
 });
 
 it("Fires custom `onBlur` when `HexColorInput` has lost focus", () => {
-  const handleBlur = jest.fn((e) => e.target.value);
+  const handleBlur = vi.fn((e) => e.target.value);
   const result = render(<HexColorInput color="#ffffff" onBlur={handleBlur} />);
   const input = result.container.firstChild;
 
@@ -697,7 +771,7 @@ it.each([
   [450, 108],
   [720, 18],
 ])("Adjusts hue %s from its equivalent position with arrow keys", (input, expected) => {
-  const onChange = jest.fn();
+  const onChange = vi.fn();
   const result = render(
     <HslStringColorPicker color={`hsl(${input}, 100%, 50%)`} onChange={onChange} />
   );
@@ -711,13 +785,13 @@ describe("Switching between touch and mouse", () => {
   let clock;
   beforeEach(() => {
     now = 10000;
-    clock = jest.spyOn(Date, "now").mockImplementation(() => now);
+    clock = vi.spyOn(Date, "now").mockImplementation(() => now);
   });
   afterEach(() => clock.mockRestore());
 
   it.each(["saturation", "hue", "alpha"])("Allows mouse input after touch on %s", (channel) => {
-    const onChange = jest.fn();
-    const onChangeEnd = jest.fn();
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
     const { container } = render(
       <HsvaColorPicker
         color={{ h: 120, s: 50, v: 50, a: 0.5 }}
@@ -747,8 +821,8 @@ describe("Switching between touch and mouse", () => {
   });
 });
 it("Ends a touch interaction on `touchcancel`", () => {
-  const onChange = jest.fn();
-  const onChangeEnd = jest.fn();
+  const onChange = vi.fn();
+  const onChangeEnd = vi.fn();
   const { container } = render(
     <HsvColorPicker
       color={{ h: 0, s: 100, v: 100 }}
@@ -765,4 +839,112 @@ it("Ends a touch interaction on `touchcancel`", () => {
   onChange.mockClear();
   fireEvent.touchMove(window, { touches: [{ pageX: 55, pageY: 5, identifier: 2 }] });
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it("Redraws the color with a new color model, without calling `onChange`", () => {
+  // Two models for the same HEX format; the second one shows every hue turned by 180°
+  const plain = {
+    defaultColor: "000",
+    toInternal: hexToHsva,
+    fromInternal: hsvaToHex,
+    equal: equalHex,
+  };
+  const turned = Object.assign({}, plain, {
+    toInternal: (hex) => {
+      const hsva = hexToHsva(hex);
+      return Object.assign(hsva, { h: (hsva.h + 180) % 360 });
+    },
+  });
+  const handleChange = vi.fn();
+  const hue = (container) =>
+    parseFloat(container.querySelector(".react-colorful__hue-pointer").style.left);
+
+  const { container, rerender } = render(
+    <ColorPicker colorModel={plain} color="#f00" onChange={handleChange} />
+  );
+  expect(hue(container)).toBe(0);
+
+  rerender(<ColorPicker colorModel={turned} color="#f00" onChange={handleChange} />);
+  expect(hue(container)).toBe(50);
+  expect(handleChange).not.toHaveBeenCalled();
+});
+
+describe("A new color model", () => {
+  const plain = {
+    defaultColor: "000",
+    toInternal: hexToHsva,
+    fromInternal: hsvaToHex,
+    equal: equalHex,
+  };
+  // The same conversions in a new object: only the model's identity changes
+  const other = Object.assign({}, plain);
+  const hue = (container) =>
+    parseFloat(container.querySelector(".react-colorful__hue-pointer").style.left);
+
+  it("Keeps the pending `onChangeEnd` of a drag, and sends it on release", () => {
+    const handleChange = vi.fn();
+    const handleChangeEnd = vi.fn();
+    // A controlled picker: the parent passes back every color it gets
+    const Parent = ({ model }) => {
+      const [color, setColor] = React.useState("#f00");
+      return (
+        <ColorPicker
+          colorModel={model}
+          color={color}
+          onChange={(newColor) => {
+            handleChange(newColor);
+            setColor(newColor);
+          }}
+          onChangeEnd={handleChangeEnd}
+        />
+      );
+    };
+    const { container, rerender } = render(<Parent model={plain} />);
+    const saturation = container.querySelector(
+      ".react-colorful__saturation .react-colorful__interactive"
+    );
+
+    fireEvent(saturation, new FakeMouseEvent("mousedown", { pageX: 30, pageY: 30 }));
+    rerender(<Parent model={other} />);
+    expect(handleChangeEnd).not.toHaveBeenCalled();
+
+    fireEvent(saturation, new FakeMouseEvent("mouseup", { pageX: 30, pageY: 30 }));
+    expect(handleChangeEnd).toHaveBeenCalledTimes(1);
+    expect(handleChangeEnd).toHaveBeenCalledWith(handleChange.mock.calls[0][0]);
+  });
+
+  it("Doesn't take a `color` prop the parent hasn't updated yet for a new color", () => {
+    const handleChangeEnd = vi.fn();
+    // The parent never passes the picked color back
+    const { container, rerender } = render(
+      <ColorPicker colorModel={plain} color="#f00" onChangeEnd={handleChangeEnd} />
+    );
+    const node = container.querySelector(".react-colorful__hue .react-colorful__interactive");
+    node.focus();
+
+    fireEvent.keyDown(node, { keyCode: 39 });
+    expect(hue(container)).toBe(5);
+    rerender(<ColorPicker colorModel={other} color="#f00" onChangeEnd={handleChangeEnd} />);
+    // Still where the user moved it (redrawn from #ff4d00, 18.1°), not back at the prop's red
+    expect(hue(container)).toBeCloseTo(5, 0);
+
+    fireEvent.keyUp(node, { keyCode: 39 });
+    expect(handleChangeEnd).toHaveBeenCalledTimes(1);
+    expect(handleChangeEnd).toHaveBeenCalledWith("#ff4d00");
+  });
+
+  it("Sends the color it picked to `onChangeEnd`, not an equal prop in another spelling", () => {
+    const handleChangeEnd = vi.fn();
+    const { container, rerender } = render(
+      <ColorPicker colorModel={plain} color="#f00" onChangeEnd={handleChangeEnd} />
+    );
+    const node = container.querySelector(".react-colorful__hue .react-colorful__interactive");
+    node.focus();
+
+    fireEvent.keyDown(node, { keyCode: 39 });
+    rerender(<ColorPicker colorModel={other} color="FF4D00" onChangeEnd={handleChangeEnd} />);
+    fireEvent.keyUp(node, { keyCode: 39 });
+
+    expect(handleChangeEnd).toHaveBeenCalledWith("#ff4d00");
+  });
 });
