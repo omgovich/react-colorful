@@ -17,6 +17,18 @@ const NO_EVENTS: EventStats = { count: 0 };
 const format = (color: AnyColor | undefined) =>
   color === undefined ? "" : typeof color === "string" ? color : JSON.stringify(color);
 
+// Typed JSON is applied only when it has the story's own keys: `{"x": 1}` or `[1, 2]` would push
+// the picker into a NaN state that looks like a library bug
+const keysOf = (value: unknown) =>
+  Object.keys(value as Record<string, unknown>)
+    .sort()
+    .join();
+const isSameShape = (value: unknown, sample: AnyColor) =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  keysOf(value) === keysOf(sample);
+
 const Wrapper = ({ mount, children }: { mount: Mount; children: React.ReactNode }) => {
   if (mount === "iframe") {
     return (
@@ -58,12 +70,16 @@ export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
       setColor(text);
       return;
     }
+    let parsed: unknown;
     try {
-      setColor(JSON.parse(text));
-      setInvalid(false);
+      parsed = JSON.parse(text);
     } catch {
       setInvalid(true);
+      return;
     }
+    const valid = isSameShape(parsed, initialColor);
+    if (valid) setColor(parsed as AnyColor);
+    setInvalid(!valid);
   };
 
   const reset = () => {
@@ -88,9 +104,10 @@ export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
             {...(story.gamut ? { gamut } : {})}
           />
           {story.hexInput && (
+            // Not `handleChange`: the counters below are the picker's events only
             <HexColorInput
               color={color as string}
-              onChange={handleChange}
+              onChange={setColor}
               prefixed
               alpha={story.id === "hex-alpha"}
             />
