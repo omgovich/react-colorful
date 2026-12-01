@@ -41,8 +41,8 @@ export interface StoryDef {
   initialColor: AnyColor;
   /** Show the sRGB / P3 switch (OKLCH and OKLab pickers) */
   gamut?: boolean;
-  /** Show a `HexColorInput` next to the picker */
-  hexInput?: boolean;
+  /** Show a `HexColorInput` next to the picker; `alpha` lets it take the alpha digits */
+  hexInput?: { alpha: boolean };
 }
 
 // Every picker takes its own color type; the playground drives them all through `PickerProps`
@@ -73,7 +73,7 @@ export const stories: StoryDef[] = [
     title: "HEX",
     Picker: anyPicker(HexColorPicker),
     initialColor: "#406090",
-    hexInput: true,
+    hexInput: { alpha: false },
   },
   {
     id: "hex-alpha",
@@ -81,7 +81,7 @@ export const stories: StoryDef[] = [
     title: "HEX Alpha",
     Picker: anyPicker(HexAlphaColorPicker),
     initialColor: "#40609088",
-    hexInput: true,
+    hexInput: { alpha: true },
   },
   {
     id: "rgb",
