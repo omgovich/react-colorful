@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Frame from "react-frame-component";
 import { HexColorInput } from "../../../src";
 import { AnyColor, ColorGamut } from "../../../src/types";
 import { StoryDef } from "../stories";
+import { previewStyles } from "./previewStyles";
 import { ShadowDom } from "./ShadowDom";
 
 type Mount = "inline" | "iframe" | "shadow";
@@ -17,28 +18,83 @@ const NO_EVENTS: EventStats = { count: 0 };
 const format = (color: AnyColor | undefined) =>
   color === undefined ? "" : typeof color === "string" ? color : JSON.stringify(color);
 
-// Typed JSON is applied only when it has the story's own keys: `{"x": 1}` or `[1, 2]` would push
-// the picker into a NaN state that looks like a library bug
-const keysOf = (value: unknown) =>
-  Object.keys(value as Record<string, unknown>)
-    .sort()
-    .join();
+// Typed JSON is applied only when it has the story's own keys, each holding a finite number:
+// `{"x": 1}`, `[1, 2]` or `{"r": "-", …}` would push the picker into a NaN state (or crash it)
+// that looks like a library bug
+const keysOf = (value: Record<string, unknown>) => Object.keys(value).sort().join();
 const isSameShape = (value: unknown, sample: AnyColor) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
-  keysOf(value) === keysOf(sample);
+  keysOf(value as Record<string, unknown>) ===
+    keysOf((sample as unknown) as Record<string, unknown>) &&
+  Object.values(value).every((channel) => typeof channel === "number" && isFinite(channel));
+
+// Keep in sync with the phone media query in index.html
+const COMPACT_QUERY = "(max-width: 640px)";
+
+const useCompact = () => {
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_QUERY).matches);
+  useEffect(() => {
+    const query = window.matchMedia(COMPACT_QUERY);
+    const handleChange = () => setCompact(query.matches);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
+  }, []);
+  return compact;
+};
+
+interface PreviewProps {
+  compact: boolean;
+  onHeight?: (height: number) => void;
+  children: React.ReactNode;
+}
+
+// The preview root carries its own layout styles, so they work in every mount
+const Preview = ({ compact, onHeight, children }: PreviewProps) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    const view = element?.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (!element || !view || !onHeight) return;
+    // The iframe's own ResizeObserver: the element lives in the frame's document
+    const observer = new view.ResizeObserver(() => onHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [onHeight]);
+
+  return (
+    <div ref={ref} className={compact ? "preview compact" : "preview"}>
+      <style>{previewStyles}</style>
+      {children}
+    </div>
+  );
+};
+
+const FRAME_DOCUMENT =
+  '<!DOCTYPE html><html><head></head><body style="margin:0"><div></div></body></html>';
 
 const Wrapper = ({ mount, children }: { mount: Mount; children: React.ReactNode }) => {
+  const compact = useCompact();
+  // The iframe grows with its content instead of cutting it off
+  const [frameHeight, setFrameHeight] = useState(260);
+
   if (mount === "iframe") {
     return (
-      <Frame style={{ width: 460, maxWidth: "100%", height: 260, border: "1px dashed #bbb" }}>
-        <React.Fragment>{children}</React.Fragment>
+      <Frame
+        initialContent={FRAME_DOCUMENT}
+        // 2px: the border, since the page sets `box-sizing: border-box`
+        style={{ width: 460, maxWidth: "100%", height: frameHeight + 2, border: "1px dashed" }}
+      >
+        <Preview compact={compact} onHeight={setFrameHeight}>
+          {children}
+        </Preview>
       </Frame>
     );
   }
-  if (mount === "shadow") return <ShadowDom>{children}</ShadowDom>;
-  return <React.Fragment>{children}</React.Fragment>;
+  const preview = <Preview compact={compact}>{children}</Preview>;
+  return mount === "shadow" ? <ShadowDom>{preview}</ShadowDom> : preview;
 };
 
 // Radio buttons drawn as a segmented control: big targets for a finger

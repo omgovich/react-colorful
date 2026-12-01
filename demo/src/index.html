@@ -84,22 +84,13 @@
         font-size: 22px;
         font-weight: 600;
       }
+      /* The preview's own layout lives in components/previewStyles.ts */
       .story-preview {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
         margin-bottom: 28px;
       }
       .story-preview iframe {
         border: 1px dashed #c4c9d0 !important;
         border-radius: 8px;
-      }
-      .gamuts {
-        display: flex;
-        gap: 24px;
-        text-align: center;
-        color: var(--muted);
       }
       .story-controls {
         display: grid;
@@ -192,7 +183,7 @@
         background: var(--surface);
       }
 
-      /* Phones */
+      /* Phones; keep the width in sync with COMPACT_QUERY in components/Story.tsx */
       @media (max-width: 640px) {
         .playground {
           display: block;
@@ -270,19 +261,6 @@
         /* The title is in the top bar */
         .story h1 {
           display: none;
-        }
-        .story-preview {
-          align-items: stretch;
-        }
-        /* A full-width picker is easier to drag with a finger */
-        .story-preview > .react-colorful,
-        .gamuts .react-colorful {
-          width: 100%;
-          height: min(72vw, 360px);
-        }
-        .gamuts {
-          flex-direction: column;
-          gap: 16px;
         }
         .story-preview iframe {
           width: 100% !important;
