@@ -21,7 +21,8 @@ const format = (color: AnyColor | undefined) =>
 // Typed JSON is applied only when it has the story's own keys, each holding a finite number:
 // `{"x": 1}`, `[1, 2]` or `{"r": "-", …}` would push the picker into a NaN state (or crash it)
 // that looks like a library bug
-const keysOf = (value: Record<string, unknown>) => Object.keys(value).sort().join();
+// JSON.stringify, not join(): a key like "b,g,r" must not pass for the keys b, g and r
+const keysOf = (value: Record<string, unknown>) => JSON.stringify(Object.keys(value).sort());
 const isSameShape = (value: unknown, sample: AnyColor) =>
   typeof value === "object" &&
   value !== null &&
