@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Story } from "./components/Story";
 import { stories, StoryDef } from "./stories";
+import "./playground.css";
 
 // An unknown or empty hash (an old link, a typo) opens the first story
 const storyFromHash = (): StoryDef =>

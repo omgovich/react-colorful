@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import Frame from "react-frame-component";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { previewStyles } from "./previewStyles";
+import previewStyles from "./preview.css?inline";
 import { ShadowDom } from "./ShadowDom";
 
 export type MountKind = "inline" | "iframe" | "shadow";
 
-// The phone breakpoint; keep in sync with the media query in index.html
+// The phone breakpoint; keep in sync with the media query in playground.css
 const COMPACT_QUERY = "(max-width: 640px)";
 
 const FRAME_DOCUMENT =

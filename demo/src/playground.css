@@ -1,0 +1,288 @@
+:root {
+  --text: #1f2328;
+  --muted: #6e7781;
+  --line: #e5e7eb;
+  --surface: #f6f8fa;
+  --accent: #1a56db;
+  --accent-soft: #e8f0fe;
+  --danger: #d1242f;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Layout: sidebar + story */
+.playground {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+.topbar {
+  display: none;
+}
+nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+nav h2 {
+  margin: 14px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+nav a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+nav a:hover {
+  background: #eaeef2;
+}
+nav a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+main {
+  min-width: 0;
+  padding: 28px 36px;
+}
+
+/* Story */
+.story h1 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 600;
+}
+/* The preview's own layout lives in components/preview.css */
+.story-preview {
+  margin-bottom: 28px;
+}
+.story-preview iframe {
+  border: 1px dashed #c4c9d0 !important;
+  border-radius: 8px;
+}
+.story-controls {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: center;
+  max-width: 640px;
+  margin: 0 0 20px;
+}
+.story-controls dt {
+  color: var(--muted);
+}
+.story-controls dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+.story-controls input:not([type]) {
+  width: 100%;
+  padding: 7px 10px;
+  font: 13px var(--mono);
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
+}
+.story-controls input:not([type]):focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+.story-controls input.invalid,
+.story-controls input.invalid:focus {
+  border-color: var(--danger);
+  outline-color: #ffebe9;
+}
+.story-controls output {
+  min-width: 44px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  font: 600 12px var(--mono);
+  text-align: center;
+}
+.story-controls code {
+  min-width: 0;
+  font: 12px var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.segmented label {
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.segmented label.active {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented label:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.reset {
+  padding: 7px 16px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.reset:hover {
+  background: var(--surface);
+}
+
+/* Phones; keep the width in sync with COMPACT_QUERY in components/Mount.tsx */
+@media (max-width: 640px) {
+  .playground {
+    display: block;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 52px;
+    padding: 0 6px;
+    padding-top: env(safe-area-inset-top);
+    box-sizing: content-box;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+  }
+  .topbar-title {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-title small {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-size: 22px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .icon-button:active {
+    background: var(--surface);
+  }
+
+  nav {
+    display: none;
+    position: fixed;
+    inset: calc(53px + env(safe-area-inset-top)) 0 0;
+    z-index: 9;
+    height: auto;
+    padding: 8px 12px calc(24px + env(safe-area-inset-bottom));
+    border: 0;
+    background: #fff;
+  }
+  nav.open {
+    display: block;
+  }
+  nav a {
+    padding: 11px 12px;
+    font-size: 16px;
+  }
+
+  main {
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  /* The title is in the top bar */
+  .story h1 {
+    display: none;
+  }
+  .story-preview iframe {
+    width: 100% !important;
+  }
+
+  .story-controls {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .story-controls dt {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  /* 16px keeps iOS from zooming in on focus */
+  .story-controls input:not([type]) {
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+  .segmented {
+    display: flex;
+    width: 100%;
+  }
+  .segmented label {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .reset {
+    width: 100%;
+    padding: 11px;
+  }
+}

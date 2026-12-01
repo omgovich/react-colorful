@@ -1,8 +1,9 @@
-// The layout of a story's preview. It is rendered as a <style> inside the preview itself, so the
-// iframe and shadow DOM mounts get it too: the page's own styles do not reach in there.
-// `.compact` is set from the page's viewport (see `useCompact`), not by a media query, because
-// inside an iframe a media query would measure the iframe instead of the screen.
-export const previewStyles = `
+/*
+ * The layout of a story's preview. Mount.tsx renders it as a <style> inside the preview itself
+ * (imported with `?inline`), so the iframe and shadow DOM mounts get it too: the page's styles
+ * do not reach in there. `.compact` comes from the page's viewport, not a media query, because
+ * inside an iframe a media query would measure the iframe instead of the screen.
+ */
 .preview {
   display: flex;
   flex-direction: column;
@@ -29,4 +30,3 @@ export const previewStyles = `
   flex-direction: column;
   gap: 16px;
 }
-`;
