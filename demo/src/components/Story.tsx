@@ -41,6 +41,31 @@ const Wrapper = ({ mount, children }: { mount: Mount; children: React.ReactNode 
   return <React.Fragment>{children}</React.Fragment>;
 };
 
+// Radio buttons drawn as a segmented control: big targets for a finger
+function Segmented<T extends string>(props: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+}): JSX.Element {
+  const { label, value, options, onChange } = props;
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {options.map(([option, text]) => (
+        <label key={option} className={option === value ? "active" : undefined}>
+          <input
+            type="radio"
+            name={label}
+            checked={option === value}
+            onChange={() => onChange(option)}
+          />
+          {text}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
   const { Picker, initialColor } = story;
   const isObject = typeof initialColor !== "string";
@@ -135,24 +160,31 @@ export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
           <React.Fragment>
             <dt>Gamut</dt>
             <dd>
-              {(["srgb", "p3"] as const).map((value) => (
-                <label key={value}>
-                  <input type="radio" checked={gamut === value} onChange={() => setGamut(value)} />
-                  {value === "srgb" ? "sRGB" : "P3"}
-                </label>
-              ))}
+              <Segmented
+                label="Gamut"
+                value={gamut}
+                options={[
+                  ["srgb", "sRGB"],
+                  ["p3", "P3"],
+                ]}
+                onChange={setGamut}
+              />
             </dd>
           </React.Fragment>
         )}
 
         <dt>Mount</dt>
         <dd>
-          {(["inline", "iframe", "shadow"] as const).map((value) => (
-            <label key={value}>
-              <input type="radio" checked={mount === value} onChange={() => setMount(value)} />
-              {value === "shadow" ? "shadow DOM" : value}
-            </label>
-          ))}
+          <Segmented
+            label="Mount"
+            value={mount}
+            options={[
+              ["inline", "inline"],
+              ["iframe", "iframe"],
+              ["shadow", "shadow DOM"],
+            ]}
+            onChange={setMount}
+          />
         </dd>
 
         <dt>onChange</dt>
@@ -167,7 +199,9 @@ export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
         </dd>
       </dl>
 
-      <button onClick={reset}>Reset</button>
+      <button className="reset" onClick={reset}>
+        Reset
+      </button>
     </section>
   );
 };

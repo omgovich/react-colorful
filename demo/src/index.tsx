@@ -14,16 +14,46 @@ const groups = stories.reduce<Record<string, StoryDef[]>>((acc, story) => {
 
 const Playground = () => {
   const [story, setStory] = useState(storyFromHash);
+  // The story list is a sidebar on wide screens and a full-screen menu on phones
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const handleHashChange = () => setStory(storyFromHash());
+    const handleHashChange = () => {
+      setStory(storyFromHash());
+      setMenuOpen(false);
+    };
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
+  const index = stories.indexOf(story);
+  const prev = stories[(index - 1 + stories.length) % stories.length];
+  const next = stories[(index + 1) % stories.length];
+
   return (
     <div className="playground">
-      <nav>
+      <header className="topbar">
+        <button
+          className="icon-button"
+          aria-label={menuOpen ? "Close the story list" : "Open the story list"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
+        <span className="topbar-title">
+          <small>{story.group}</small>
+          {story.title}
+        </span>
+        <a className="icon-button" href={`#${prev.id}`} aria-label={`Previous: ${prev.title}`}>
+          ‹
+        </a>
+        <a className="icon-button" href={`#${next.id}`} aria-label={`Next: ${next.title}`}>
+          ›
+        </a>
+      </header>
+
+      <nav className={menuOpen ? "open" : undefined}>
         {Object.entries(groups).map(([group, items]) => (
           <section key={group}>
             <h2>{group}</h2>
@@ -32,6 +62,7 @@ const Playground = () => {
                 key={item.id}
                 href={`#${item.id}`}
                 aria-current={item.id === story.id ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
               >
                 {item.title}
               </a>
@@ -39,24 +70,8 @@ const Playground = () => {
           </section>
         ))}
       </nav>
+
       <main>
-        {/* Replaces the sidebar on narrow screens (see the media query in index.html) */}
-        <select
-          className="story-select"
-          aria-label="Story"
-          value={story.id}
-          onChange={(event) => (window.location.hash = event.target.value)}
-        >
-          {Object.entries(groups).map(([group, items]) => (
-            <optgroup key={group} label={group}>
-              {items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
         {/* A new story starts from scratch: its own color, counters and switches */}
         <Story key={story.id} story={story} />
       </main>
