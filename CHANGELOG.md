@@ -1,3 +1,14 @@
+## 5.9.0
+
+### Minor Changes
+
+- Add OKLab color pickers: `OklabColorPicker`, `OklabaColorPicker`, `OklabStringColorPicker` and `OklabaStringColorPicker` (via #255)
+- Add OKLCH color pickers: `OklchColorPicker`, `OklchaColorPicker`, `OklchStringColorPicker` and `OklchaStringColorPicker`, with a `gamut` prop for sRGB or Display P3 (via #252)
+
+### Patch Changes
+
+- Fix the text cursor jumping to the end of `HexColorInput` when editing in the middle. Thanks to @blueDaydreaming725 (via #247, fixes #198)
+
 ## 5.8.2
 
 ### Patch Changes
