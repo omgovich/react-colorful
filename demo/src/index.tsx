@@ -1,98 +1,50 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import { RgbaColor } from "../../src";
-import { DevTools } from "./components/DevTools";
-import { useFaviconColor } from "./hooks/useFaviconColor";
-import { useBodyBackground } from "./hooks/useBodyBackground";
-import { useStargazerCount } from "./hooks/useStargazerCount";
-import {
-  GlobalStyles,
-  Header,
-  HeaderContent,
-  HeaderDemo,
-  HeaderDemoPicker,
-  HeaderDescription,
-  HeaderTitle,
-  Link,
-  LinkStarIcon,
-  Links,
-  LinkSeparator,
-} from "./styles";
+import { Story } from "./components/Story";
+import { stories, StoryDef } from "./stories";
 
-// See http://www.w3.org/TR/AERT#color-contrast
-const getBrightness = ({ r, g, b }: RgbaColor) => (r * 299 + g * 587 + b * 114) / 1000;
+// An unknown or empty hash (an old link, a typo) opens the first story
+const storyFromHash = (): StoryDef =>
+  stories.find((story) => `#${story.id}` === window.location.hash) || stories[0];
 
-const getRandomColor = (): RgbaColor => {
-  const colors = [
-    { r: 209, g: 97, b: 28, a: 1 }, // orange
-    { r: 34, g: 91, b: 161, a: 1 }, // blue
-    { r: 225, g: 17, b: 135, a: 0.7625 }, // purple
-    { r: 21, g: 139, b: 59, a: 1 }, // green
-    { r: 189, g: 60, b: 60, a: 1 }, // salmon
-  ];
+const groups = stories.reduce<Record<string, StoryDef[]>>((acc, story) => {
+  (acc[story.group] = acc[story.group] || []).push(story);
+  return acc;
+}, {});
 
-  return colors[Math.floor(Math.random() * colors.length)];
-};
+const Playground = () => {
+  const [story, setStory] = useState(storyFromHash);
 
-const Demo = () => {
-  const [color, setColor] = useState<RgbaColor>(getRandomColor);
-  const textColor = getBrightness(color) > 128 || color.a < 0.5 ? "#000" : "#FFF";
-
-  const stargazerCount = useStargazerCount();
-
-  const handleChange = (color: RgbaColor) => {
-    console.log("🎨", color);
-    setColor(color);
-  };
-
-  const handleChangeEnd = (color: RgbaColor) => {
-    console.log("🎨", color, "end");
-  };
-
-  const colorString = `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a}`;
-
-  useBodyBackground(colorString);
-  useFaviconColor(colorString);
+  useEffect(() => {
+    const handleHashChange = () => setStory(storyFromHash());
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
   return (
-    <div>
-      <GlobalStyles />
-
-      <Header style={{ color: textColor }}>
-        <HeaderDemo>
-          <HeaderDemoPicker color={color} onChange={handleChange} onChangeEnd={handleChangeEnd} />
-        </HeaderDemo>
-        <HeaderContent>
-          <HeaderTitle>React Colorful 🎨</HeaderTitle>
-          <HeaderDescription>
-            A tiny color picker component for React and Preact apps
-          </HeaderDescription>
-
-          <Links>
-            <Link
-              href="https://github.com/omgovich/react-colorful"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
-              <LinkSeparator />
-              <LinkStarIcon />
-              {stargazerCount}
-            </Link>
-            <Link
-              href="https://www.npmjs.com/package/react-colorful"
-              target="_blank"
-              rel="noreferrer"
-            >
-              NPM
-            </Link>
-          </Links>
-        </HeaderContent>
-      </Header>
-
-      {import.meta.env.DEV && <DevTools />}
+    <div className="playground">
+      <nav>
+        {Object.entries(groups).map(([group, items]) => (
+          <section key={group}>
+            <h2>{group}</h2>
+            {items.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                aria-current={item.id === story.id ? "page" : undefined}
+              >
+                {item.title}
+              </a>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <main>
+        {/* A new story starts from scratch: its own color, counters and switches */}
+        <Story key={story.id} story={story} />
+      </main>
     </div>
   );
 };
 
-ReactDOM.render(<Demo />, document.getElementById("root"));
+ReactDOM.render(<Playground />, document.getElementById("root"));
