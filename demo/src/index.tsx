@@ -40,6 +40,23 @@ const Playground = () => {
         ))}
       </nav>
       <main>
+        {/* Replaces the sidebar on narrow screens (see the media query in index.html) */}
+        <select
+          className="story-select"
+          aria-label="Story"
+          value={story.id}
+          onChange={(event) => (window.location.hash = event.target.value)}
+        >
+          {Object.entries(groups).map(([group, items]) => (
+            <optgroup key={group} label={group}>
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
         {/* A new story starts from scratch: its own color, counters and switches */}
         <Story key={story.id} story={story} />
       </main>

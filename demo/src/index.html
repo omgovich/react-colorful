@@ -94,6 +94,33 @@
         font: 12px ui-monospace, monospace;
         color: #555;
       }
+      .story-select {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        .playground {
+          display: block;
+        }
+        nav {
+          display: none;
+        }
+        main {
+          padding: 16px;
+        }
+        .story-select {
+          display: block;
+          width: 100%;
+          margin-bottom: 16px;
+          padding: 6px;
+          font: inherit;
+        }
+        .story-controls dd {
+          flex-wrap: wrap;
+        }
+        .story-controls code {
+          word-break: break-all;
+        }
+      }
     </style>
   </head>
   <body>

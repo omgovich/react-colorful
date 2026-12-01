@@ -32,7 +32,7 @@ const isSameShape = (value: unknown, sample: AnyColor) =>
 const Wrapper = ({ mount, children }: { mount: Mount; children: React.ReactNode }) => {
   if (mount === "iframe") {
     return (
-      <Frame style={{ width: 460, height: 260, border: "1px dashed #bbb" }}>
+      <Frame style={{ width: 460, maxWidth: "100%", height: 260, border: "1px dashed #bbb" }}>
         <React.Fragment>{children}</React.Fragment>
       </Frame>
     );
