@@ -13,6 +13,7 @@ const FRAME_DOCUMENT =
   '<!DOCTYPE html><html><head></head><body style="margin:0"><div></div></body></html>';
 
 interface PreviewProps {
+  framed?: boolean;
   onResize?: (height: number) => void;
   children: React.ReactNode;
 }
@@ -22,7 +23,7 @@ interface PreviewProps {
  * not reach into an iframe or a shadow root. Phone mode comes from the page's viewport: inside an
  * iframe, a media query would measure the frame instead.
  */
-const Preview = ({ onResize, children }: PreviewProps) => {
+const Preview = ({ framed, onResize, children }: PreviewProps) => {
   const compact = useMediaQuery(COMPACT_QUERY);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -36,7 +37,10 @@ const Preview = ({ onResize, children }: PreviewProps) => {
   }, [onResize]);
 
   return (
-    <div ref={ref} className={compact ? "preview compact" : "preview"}>
+    <div
+      ref={ref}
+      className={["preview", compact && "compact", framed && "framed"].filter(Boolean).join(" ")}
+    >
       <style>{previewStyles}</style>
       {children}
     </div>
@@ -52,7 +56,9 @@ const FrameMount = ({ children }: { children: React.ReactNode }) => {
       // +2 for the border: the page sets `box-sizing: border-box`
       style={{ width: 460, maxWidth: "100%", height: height + 2, border: "1px dashed" }}
     >
-      <Preview onResize={setHeight}>{children}</Preview>
+      <Preview framed onResize={setHeight}>
+        {children}
+      </Preview>
     </Frame>
   );
 };

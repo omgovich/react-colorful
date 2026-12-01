@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
 
-const librarySrc = fileURLToPath(new URL("./src/", import.meta.url));
+// Forward slashes like the ids Vite passes, Windows included
+const librarySrc = normalizePath(fileURLToPath(new URL("./src/", import.meta.url)));
 
 // The library imports its stylesheet as a string (`import styles from "../css/styles.css"`),
 // which microbundle's `--css inline` provides in the build. `?inline` does the same in Vite.

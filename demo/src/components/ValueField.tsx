@@ -27,6 +27,8 @@ export const ValueField = ({ color, sample, onChange }: Props): JSX.Element => {
 
   return (
     <input
+      aria-label="Value"
+      aria-invalid={invalid}
       className={invalid ? "invalid" : undefined}
       value={draft ?? formatColor(color)}
       onChange={handleChange}

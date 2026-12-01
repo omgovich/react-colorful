@@ -243,6 +243,10 @@ main {
   nav.open {
     display: block;
   }
+  /* Hidden, not just covered: Tab would otherwise reach the picker behind the menu */
+  nav.open + main {
+    display: none;
+  }
   nav a {
     padding: 11px 12px;
     font-size: 16px;

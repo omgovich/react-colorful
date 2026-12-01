@@ -61,6 +61,7 @@ export const Story = ({ story }: { story: StoryDef }): JSX.Element => {
           {hexInput && (
             // `setColor`, not `handleChange`: the counters are the picker's events only
             <HexColorInput
+              aria-label="HEX input"
               color={color as string}
               onChange={setColor}
               prefixed

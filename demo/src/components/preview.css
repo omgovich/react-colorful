@@ -13,12 +13,17 @@
 }
 .gamuts {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   text-align: center;
   color: #6e7781;
 }
 .preview.compact {
   align-items: stretch;
+}
+/* In an iframe the pointer, centred on the picked point, would be cut off at the frame's edges */
+.preview.framed {
+  padding: 14px;
 }
 /* A full-width picker is easier to drag with a finger */
 .preview.compact > .react-colorful,
