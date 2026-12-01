@@ -716,12 +716,12 @@ it("Preserves the cursor when escaping leaves `HexColorInput` value unchanged", 
   expect(input.selectionEnd).toBe(5);
 });
 
-it("Does not move the caret during an IME composition in `HexColorInput`", () => {
+it("Does not restore the caret during an IME composition in `HexColorInput`", () => {
   const result = render(<HexColorInput color="123456" />);
   const input = result.container.firstChild;
   input.focus();
   input.setSelectionRange(2, 2);
-  const setSelectionRange = jest.spyOn(input, "setSelectionRange");
+  const setSelectionRange = vi.spyOn(input, "setSelectionRange");
 
   fireEvent.input(input, {
     target: { value: "12a3456", selectionStart: 3, selectionEnd: 3 },
