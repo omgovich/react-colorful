@@ -19,6 +19,8 @@ import {
   OklchaColorPicker,
   OklchaStringColorPicker,
   OklabColorPicker,
+  OklabaColorPicker,
+  OklabStringColorPicker,
   OklabaStringColorPicker,
 } from "../../src";
 import { AnyColor, ColorGamut } from "../../src/types";
@@ -209,6 +211,22 @@ export const stories: StoryDef[] = [
     id: "oklab-string",
     group: "OKLab",
     title: "OKLab String",
+    Picker: anyPicker(OklabStringColorPicker),
+    initialColor: "oklab(0.6 -0.05 -0.14)",
+    gamut: true,
+  },
+  {
+    id: "oklaba",
+    group: "OKLab",
+    title: "OKLaba",
+    Picker: anyPicker(OklabaColorPicker),
+    initialColor: { l: 0.6, a: -0.05, b: -0.14, alpha: 0.5 },
+    gamut: true,
+  },
+  {
+    id: "oklaba-string",
+    group: "OKLab",
+    title: "OKLaba String",
     Picker: anyPicker(OklabaStringColorPicker),
     initialColor: "oklab(0.6 -0.05 -0.14 / 0.5)",
     gamut: true,
