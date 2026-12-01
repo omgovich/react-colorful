@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Story } from "./components/Story";
 import { stories, StoryDef } from "./stories";
 
@@ -47,4 +47,4 @@ const Playground = () => {
   );
 };
 
-ReactDOM.render(<Playground />, document.getElementById("root"));
+createRoot(document.getElementById("root") as HTMLElement).render(<Playground />);
