@@ -4,6 +4,9 @@ import { defineConfig, normalizePath } from "vite";
 // Forward slashes like the ids Vite passes, Windows included
 const librarySrc = normalizePath(fileURLToPath(new URL("./src/", import.meta.url)));
 
+// `npm run build-demo` writes here (gitignored), and Vercel serves it
+const playgroundDist = fileURLToPath(new URL("./demo/dist/", import.meta.url));
+
 // The library imports its stylesheet as a string (`import styles from "../css/styles.css"`),
 // which microbundle's `--css inline` provides in the build. `?inline` does the same in Vite.
 // Only for the library: the playground imports its own CSS the usual way.
@@ -32,9 +35,9 @@ const typeOnlyReexports = {
 export default defineConfig({
   root: "demo/src",
   publicDir: false,
-  // `npm run build-demo` writes to demo/dist (gitignored), which Vercel serves. It sits outside
-  // the root, so Vite would not empty it on its own and old hashed files would pile up.
-  build: { outDir: "../dist", emptyOutDir: true },
+  // demo/dist sits outside the root, so Vite would not empty it on its own and old hashed files
+  // would pile up
+  build: { outDir: playgroundDist, emptyOutDir: true },
   plugins: [cssAsString, typeOnlyReexports],
   oxc: { jsx: { runtime: "classic" } },
 });
