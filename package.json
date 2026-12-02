@@ -28,6 +28,7 @@
     "check-release": "npm publish --dry-run",
     "release": "npm publish",
     "start-demo": "vite --open",
+    "build-demo": "vite build",
     "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts",
     "changeset:publish": "(npm view react-colorful@$npm_package_version version >/dev/null 2>&1 || npm run release) && changeset git-tag"
   },

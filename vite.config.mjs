@@ -32,6 +32,8 @@ const typeOnlyReexports = {
 export default defineConfig({
   root: "demo/src",
   publicDir: false,
+  // `npm run build-demo`, for Vercel's preview deploys; demo/dist is gitignored
+  build: { outDir: "../dist", emptyOutDir: true },
   plugins: [cssAsString, typeOnlyReexports],
   oxc: { jsx: { runtime: "classic" } },
 });
