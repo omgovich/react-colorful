@@ -1,98 +1,83 @@
-import React, { useState } from "react";
-import ReactDOM from "react-dom";
-import { RgbaColor } from "../../src";
-import { DevTools } from "./components/DevTools";
-import { useFaviconColor } from "./hooks/useFaviconColor";
-import { useBodyBackground } from "./hooks/useBodyBackground";
-import { useStargazerCount } from "./hooks/useStargazerCount";
-import {
-  GlobalStyles,
-  Header,
-  HeaderContent,
-  HeaderDemo,
-  HeaderDemoPicker,
-  HeaderDescription,
-  HeaderTitle,
-  Link,
-  LinkStarIcon,
-  Links,
-  LinkSeparator,
-} from "./styles";
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Story } from "./components/Story";
+import { stories, StoryDef } from "./stories";
+import "./playground.css";
 
-// See http://www.w3.org/TR/AERT#color-contrast
-const getBrightness = ({ r, g, b }: RgbaColor) => (r * 299 + g * 587 + b * 114) / 1000;
+// An unknown or empty hash (an old link, a typo) opens the first story
+const storyFromHash = (): StoryDef =>
+  stories.find((story) => `#${story.id}` === window.location.hash) || stories[0];
 
-const getRandomColor = (): RgbaColor => {
-  const colors = [
-    { r: 209, g: 97, b: 28, a: 1 }, // orange
-    { r: 34, g: 91, b: 161, a: 1 }, // blue
-    { r: 225, g: 17, b: 135, a: 0.7625 }, // purple
-    { r: 21, g: 139, b: 59, a: 1 }, // green
-    { r: 189, g: 60, b: 60, a: 1 }, // salmon
-  ];
+const groups = stories.reduce<Record<string, StoryDef[]>>((acc, story) => {
+  (acc[story.group] = acc[story.group] || []).push(story);
+  return acc;
+}, {});
 
-  return colors[Math.floor(Math.random() * colors.length)];
-};
+const Playground = () => {
+  const [story, setStory] = useState(storyFromHash);
+  // The story list is a sidebar on wide screens and a full-screen menu on phones
+  const [menuOpen, setMenuOpen] = useState(false);
 
-const Demo = () => {
-  const [color, setColor] = useState<RgbaColor>(getRandomColor);
-  const textColor = getBrightness(color) > 128 || color.a < 0.5 ? "#000" : "#FFF";
+  useEffect(() => {
+    const handleHashChange = () => {
+      setStory(storyFromHash());
+      setMenuOpen(false);
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
-  const stargazerCount = useStargazerCount();
-
-  const handleChange = (color: RgbaColor) => {
-    console.log("🎨", color);
-    setColor(color);
-  };
-
-  const handleChangeEnd = (color: RgbaColor) => {
-    console.log("🎨", color, "end");
-  };
-
-  const colorString = `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a}`;
-
-  useBodyBackground(colorString);
-  useFaviconColor(colorString);
+  const index = stories.indexOf(story);
+  const prev = stories[(index - 1 + stories.length) % stories.length];
+  const next = stories[(index + 1) % stories.length];
 
   return (
-    <div>
-      <GlobalStyles />
+    <div className="playground">
+      <header className="topbar">
+        <button
+          className="icon-button"
+          aria-label={menuOpen ? "Close the story list" : "Open the story list"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
+        <span className="topbar-title">
+          <small>{story.group}</small>
+          {story.title}
+        </span>
+        <a className="icon-button" href={`#${prev.id}`} aria-label={`Previous: ${prev.title}`}>
+          ‹
+        </a>
+        <a className="icon-button" href={`#${next.id}`} aria-label={`Next: ${next.title}`}>
+          ›
+        </a>
+      </header>
 
-      <Header style={{ color: textColor }}>
-        <HeaderDemo>
-          <HeaderDemoPicker color={color} onChange={handleChange} onChangeEnd={handleChangeEnd} />
-        </HeaderDemo>
-        <HeaderContent>
-          <HeaderTitle>React Colorful 🎨</HeaderTitle>
-          <HeaderDescription>
-            A tiny color picker component for React and Preact apps
-          </HeaderDescription>
+      <nav className={menuOpen ? "open" : undefined}>
+        {Object.entries(groups).map(([group, items]) => (
+          <section key={group}>
+            <h2>{group}</h2>
+            {items.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                aria-current={item.id === story.id ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                {item.title}
+              </a>
+            ))}
+          </section>
+        ))}
+      </nav>
 
-          <Links>
-            <Link
-              href="https://github.com/omgovich/react-colorful"
-              target="_blank"
-              rel="noreferrer"
-            >
-              GitHub
-              <LinkSeparator />
-              <LinkStarIcon />
-              {stargazerCount}
-            </Link>
-            <Link
-              href="https://www.npmjs.com/package/react-colorful"
-              target="_blank"
-              rel="noreferrer"
-            >
-              NPM
-            </Link>
-          </Links>
-        </HeaderContent>
-      </Header>
-
-      {import.meta.env.DEV && <DevTools />}
+      <main>
+        {/* A new story starts from scratch: its own color, counters and switches */}
+        <Story key={story.id} story={story} />
+      </main>
     </div>
   );
 };
 
-ReactDOM.render(<Demo />, document.getElementById("root"));
+createRoot(document.getElementById("root") as HTMLElement).render(<Playground />);

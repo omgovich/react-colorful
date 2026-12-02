@@ -1,12 +1,17 @@
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, normalizePath } from "vite";
+
+// Forward slashes like the ids Vite passes, Windows included
+const librarySrc = normalizePath(fileURLToPath(new URL("./src/", import.meta.url)));
 
 // The library imports its stylesheet as a string (`import styles from "../css/styles.css"`),
 // which microbundle's `--css inline` provides in the build. `?inline` does the same in Vite.
+// Only for the library: the playground imports its own CSS the usual way.
 const cssAsString = {
   name: "css-as-string",
   enforce: "pre",
   async resolveId(source, importer, options) {
-    if (!source.endsWith(".css")) return null;
+    if (!source.endsWith(".css") || !importer?.startsWith(librarySrc)) return null;
     const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
     return resolved && { ...resolved, id: `${resolved.id}?inline` };
   },

@@ -1,0 +1,37 @@
+/*
+ * The layout of a story's preview. Mount.tsx renders it as a <style> inside the preview itself
+ * (imported with `?inline`), so the iframe and shadow DOM mounts get it too: the page's styles
+ * do not reach in there. `.compact` comes from the page's viewport, not a media query, because
+ * inside an iframe a media query would measure the iframe instead of the screen.
+ */
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.gamuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  text-align: center;
+  color: #6e7781;
+}
+.preview.compact {
+  align-items: stretch;
+}
+/* In an iframe the pointer, centred on the picked point, would be cut off at the frame's edges */
+.preview.framed {
+  padding: 14px;
+}
+/* A full-width picker is easier to drag with a finger */
+.preview.compact > .react-colorful,
+.preview.compact .gamuts .react-colorful {
+  width: 100%;
+  height: min(72vw, 360px);
+}
+.preview.compact .gamuts {
+  flex-direction: column;
+  gap: 16px;
+}

@@ -9,7 +9,7 @@
 - **Test single file:** `npx vitest run tests/utils.test.js`
 - **Test single case:** `npx vitest run tests/components.test.jsx -t "Works with no props"` (`-t` matches test names)
 - **Bundle size check:** `npm run size` (per-picker budgets live in the `size-limit` section of package.json)
-- **Demo dev server:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network
+- **Dev playground:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network. `demo/` is a local playground only (the site lives elsewhere): one story per picker in `demo/src/stories.tsx`, each with a value field, gamut and mount switches and event counters
 
 ## Key constraint: bundle size
 
