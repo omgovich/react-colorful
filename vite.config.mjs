@@ -32,7 +32,8 @@ const typeOnlyReexports = {
 export default defineConfig({
   root: "demo/src",
   publicDir: false,
-  // `npm run build-demo`, for Vercel's preview deploys; demo/dist is gitignored
+  // `npm run build-demo` writes to demo/dist (gitignored), which Vercel serves. It sits outside
+  // the root, so Vite would not empty it on its own and old hashed files would pile up.
   build: { outDir: "../dist", emptyOutDir: true },
   plugins: [cssAsString, typeOnlyReexports],
   oxc: { jsx: { runtime: "classic" } },
