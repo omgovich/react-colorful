@@ -26,17 +26,15 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
 
   // The `color` prop as of the last render: tells a new prop from a new color model
   const prop = useRef(color);
-  // The colors sent to the parent during the current gesture, since the parent last set its own.
-  // Any of them means the gesture owes an `onChangeEnd`
+  // The colors sent during the current gesture; any of them means it owes an `onChangeEnd`
   const sent = useRef<T[]>([]);
 
   useEffect(() => {
     // A `color` prop that isn't a color we sent to the parent: show it. The gesture in
     // progress is overridden, so it owes no `onChangeEnd`. A new color model alone redraws the
     // current color with it, and the gesture goes on.
-    // The parent can re-render with a color we sent a few moves ago: Preact can run the effect
-    // of a render after a newer move has been sent. Showing such a color would undo the newer
-    // moves and lose the hue of a dark color, so it's ignored as an echo
+    // An older sent color can come back late (Preact runs effects late): showing it would undo
+    // the newer moves, so it's ignored
     const isNewColor =
       color !== prop.current &&
       !colorModel.equal(color, cache.current.color) &&
