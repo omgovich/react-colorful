@@ -21,13 +21,13 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
   // By using this ref we're able to prevent extra updates
   // and the effects recursion during the color conversion
   const cache = useRef({ color, internal, colorModel });
-  const isDirty = useRef(false);
   // The internal value as of the user's latest input, which `internal` only reaches on the next render
   const latest = useRef(internal);
 
   // The `color` prop as of the last render: tells a new prop from a new color model
   const prop = useRef(color);
-  // The colors sent to the parent during the current gesture, since the parent last set its own
+  // The colors sent to the parent during the current gesture, since the parent last set its own.
+  // Any of them means the gesture owes an `onChangeEnd`
   const sent = useRef<T[]>([]);
 
   useEffect(() => {
@@ -39,18 +39,15 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
     // moves and lose the hue of a dark color, so it's ignored as an echo
     const isNewColor =
       color !== prop.current &&
-      !~sent.current.indexOf(color) &&
-      !colorModel.equal(color, cache.current.color);
+      !colorModel.equal(color, cache.current.color) &&
+      sent.current.indexOf(color) === -1;
     prop.current = color;
     if (isNewColor || colorModel !== cache.current.colorModel) {
       const newColor = isNewColor ? color : cache.current.color;
       const newInternal = colorModel.toInternal(newColor);
       cache.current = { internal: newInternal, color: newColor, colorModel };
       updateInternal((latest.current = newInternal));
-      if (isNewColor) {
-        isDirty.current = false;
-        sent.current = [];
-      }
+      if (isNewColor) sent.current = [];
     }
   }, [color, colorModel]);
 
@@ -70,7 +67,6 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
         !colorModel.equal((newColor = colorModel.fromInternal(newInternal)), cache.current.color)
       ) {
         cache.current = { internal: newInternal, color: newColor, colorModel };
-        isDirty.current = true;
         sent.current.push(newColor);
         onChangeCallback(newColor);
       }
@@ -79,9 +75,8 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
   );
 
   const commitChange = useCallback(() => {
-    sent.current = [];
-    if (isDirty.current) {
-      isDirty.current = false;
+    if (sent.current.length) {
+      sent.current = [];
       onChangeEndCallback(cache.current.color);
     }
   }, [onChangeEndCallback]);
