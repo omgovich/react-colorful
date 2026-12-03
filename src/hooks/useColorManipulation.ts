@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useCallback, useRef } from "react";
 import { ColorModel, AnyColor, HsvaColor, InternalColor } from "../types";
 import { equalColorObjects } from "../utils/compare";
 import { useEventCallback } from "./useEventCallback";
+import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 
 // `I` is the picker's internal representation of the color, HSVA by default
 export function useColorManipulation<T extends AnyColor, I extends InternalColor = HsvaColor>(
@@ -27,20 +28,15 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
 
   // The `color` prop as of the last render: tells a new prop from a new color model
   const prop = useRef(color);
-  // What we had sent to the parent as of this render. The cache object is only ever replaced,
-  // never changed in place, so this keeps the render's value after newer moves
-  const rendered = cache.current;
 
-  useEffect(() => {
+  // A layout effect, so it runs as the parent's render is committed. Preact runs a plain effect
+  // later, sometimes after the next move: the effect then took the color the picker had sent
+  // before that move for a new one and showed it, which reset the hue of a dark color
+  useIsomorphicLayoutEffect(() => {
     // A `color` prop that isn't the color we just sent to the parent: show it. The gesture in
     // progress is overridden, so it owes no `onChangeEnd`. A new color model alone redraws the
-    // current color with it, and the gesture goes on.
-    // Preact can run this effect after the next move has been sent: then a prop that matches
-    // what we had sent at render time is an echo of an older move, not a new color
-    const isNewColor =
-      color !== prop.current &&
-      !colorModel.equal(color, cache.current.color) &&
-      !colorModel.equal(color, rendered.color);
+    // current color with it, and the gesture goes on
+    const isNewColor = color !== prop.current && !colorModel.equal(color, cache.current.color);
     prop.current = color;
     if (isNewColor || colorModel !== cache.current.colorModel) {
       const newColor = isNewColor ? color : cache.current.color;
@@ -49,8 +45,6 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
       updateInternal((latest.current = newInternal));
       if (isNewColor) isDirty.current = false;
     }
-    // `rendered` belongs to the render whose `color` this effect handles: no reason to rerun
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [color, colorModel]);
 
   // Merge the current internal value with updated params.
