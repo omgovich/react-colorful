@@ -32,12 +32,21 @@ const typeOnlyReexports = {
   },
 };
 
-export default defineConfig({
+// `npm run start-demo:preact` runs the playground on Preact, the way Preact apps use the library.
+// The tests reuse these aliases to run on Preact too
+export const preactAliases = [
+  { find: /^react(-dom)?$/, replacement: "preact/compat" },
+  { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+  { find: /^react\/jsx(-dev)?-runtime$/, replacement: "preact/jsx-runtime" },
+];
+
+export default defineConfig(({ mode }) => ({
   root: "demo/src",
   publicDir: false,
   // demo/dist sits outside the root, so Vite would not empty it on its own and old hashed files
   // would pile up
   build: { outDir: playgroundDist, emptyOutDir: true },
   plugins: [cssAsString, typeOnlyReexports],
+  resolve: { alias: mode === "preact" ? preactAliases : [] },
   oxc: { jsx: { runtime: "classic" } },
-});
+}));
