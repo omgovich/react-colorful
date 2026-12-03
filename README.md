@@ -32,7 +32,7 @@
 ## Live demos
 
 - [Website](https://react-colorful.com)
-- [Every picker](https://demo.react-colorful.com)
+- [Playground](https://demo.react-colorful.com)
 
 ## Table of Contents
 
