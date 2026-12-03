@@ -21,32 +21,35 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
   // By using this ref we're able to prevent extra updates
   // and the effects recursion during the color conversion
   const cache = useRef({ color, internal, colorModel });
+  const isDirty = useRef(false);
   // The internal value as of the user's latest input, which `internal` only reaches on the next render
   const latest = useRef(internal);
 
   // The `color` prop as of the last render: tells a new prop from a new color model
   const prop = useRef(color);
-  // The colors sent during the current gesture; any of them means it owes an `onChangeEnd`
-  const sent = useRef<T[]>([]);
+  // What we had sent to the parent when it rendered this `color`
+  const rendered = cache.current;
 
   useEffect(() => {
-    // A `color` prop that isn't a color we sent to the parent: show it. The gesture in
+    // A `color` prop that isn't the color we just sent to the parent: show it. The gesture in
     // progress is overridden, so it owes no `onChangeEnd`. A new color model alone redraws the
     // current color with it, and the gesture goes on.
-    // An older sent color can come back late (Preact runs effects late): showing it would undo
-    // the newer moves, so it's ignored
+    // Preact can run this effect after the next move has been sent: then a prop that matches
+    // what we had sent at render time is an echo of an older move, not a new color
     const isNewColor =
       color !== prop.current &&
       !colorModel.equal(color, cache.current.color) &&
-      sent.current.indexOf(color) === -1;
+      !colorModel.equal(color, rendered.color);
     prop.current = color;
     if (isNewColor || colorModel !== cache.current.colorModel) {
       const newColor = isNewColor ? color : cache.current.color;
       const newInternal = colorModel.toInternal(newColor);
       cache.current = { internal: newInternal, color: newColor, colorModel };
       updateInternal((latest.current = newInternal));
-      if (isNewColor) sent.current = [];
+      if (isNewColor) isDirty.current = false;
     }
+    // `rendered` belongs to the render whose `color` this effect handles: no reason to rerun
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [color, colorModel]);
 
   // Merge the current internal value with updated params.
@@ -65,7 +68,7 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
         !colorModel.equal((newColor = colorModel.fromInternal(newInternal)), cache.current.color)
       ) {
         cache.current = { internal: newInternal, color: newColor, colorModel };
-        sent.current.push(newColor);
+        isDirty.current = true;
         onChangeCallback(newColor);
       }
     },
@@ -73,8 +76,8 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
   );
 
   const commitChange = useCallback(() => {
-    if (sent.current.length) {
-      sent.current = [];
+    if (isDirty.current) {
+      isDirty.current = false;
       onChangeEndCallback(cache.current.color);
     }
   }, [onChangeEndCallback]);
