@@ -335,6 +335,43 @@ it("Keeps the hue when the parent re-renders after the next move", async () => {
   expect(huePointer.style.left).toBe(hue);
 });
 
+// Only Preact runs the effect after the next move here; React runs it first, and black is then
+// just the color the picker shows
+it.runIf(process.env.RENDERER === "preact")(
+  "Shows a color the parent sets mid-drag when the picker has no `onChange`",
+  async () => {
+    const handleChangeEnd = vi.fn();
+    let setParentColor;
+    const Parent = () => {
+      const [color, setColor] = React.useState("#2a9fd6");
+      setParentColor = setColor;
+      return <HexColorPicker color={color} onChangeEnd={handleChangeEnd} />;
+    };
+    const { container } = render(<Parent />);
+    const saturation = container.querySelector(
+      ".react-colorful__saturation .react-colorful__interactive"
+    );
+    const pointer = container.querySelector(".react-colorful__saturation-pointer");
+    const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+    const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    saturation.dispatchEvent(new FakeMouseEvent("mousedown", { pageX: 85, pageY: 105 }));
+    await tick();
+    // The parent picks black on its own, the color the picker shows; then the user moves on before
+    // Preact runs the effect. No `onChange`, so black can't be an echo: it must win
+    setParentColor("#000000");
+    await Promise.resolve();
+    window.dispatchEvent(new FakeMouseEvent("mousemove", { pageX: 85, pageY: 95 }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.dispatchEvent(new FakeMouseEvent("mouseup"));
+    globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+
+    expect(pointer.style.top).toBe("100%");
+    expect(handleChangeEnd).not.toHaveBeenCalled();
+  }
+);
+
 it("Shows a color the parent sets mid-drag, even one the picker sent before", () => {
   const handleChangeEnd = vi.fn();
   const sent = [];

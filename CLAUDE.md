@@ -60,7 +60,7 @@ Releases are automated with [Changesets](https://changesets.dev) and `.github/wo
 
 Tests run on Vitest (`vitest.config.mjs`, jsdom, Jest-style globals plus `vi`) with `@testing-library/react`. Test files with JSX are `.jsx`. CSS imports resolve to `tests/__mocks__/styles.css.mock.ts`, which keeps snapshots free of the stylesheet. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.jsx` for both.
 
-Every test runs twice, as the `react` and the `preact` Vitest projects; the second swaps React for `preact/compat` with the playground's aliases (`preactAliases` in `vite.config.mjs`). So tests must work on both: type into inputs with `fireEvent.input` (Preact doesn't listen to `change`), and don't snapshot an `<input>`'s `value` (Preact sets the property, not the attribute).
+Every test runs twice, as the `react` and the `preact` Vitest projects; the second swaps React for `preact/compat` with the playground's aliases (`preactAliases` in `vite.config.mjs`). So tests must work on both: type into inputs with `fireEvent.input` (Preact doesn't listen to `change`), and don't snapshot an `<input>`'s `value` (Preact sets the property, not the attribute). `process.env.RENDERER` says which project runs (`react` or `preact`), for the rare test whose expected result depends on when the renderer runs effects.
 
 ## Code style
 
