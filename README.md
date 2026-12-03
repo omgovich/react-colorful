@@ -32,8 +32,7 @@
 ## Live demos
 
 - [Website](https://react-colorful.com)
-- [HEX Color Picker (CodeSandbox)](https://codesandbox.io/s/react-colorful-demo-u5vwp)
-- [RGBA Color Picker (CodeSandbox)](https://codesandbox.io/s/react-colorful-rgb-o9q0t)
+- [Every picker](https://demo.react-colorful.com)
 
 ## Table of Contents
 
