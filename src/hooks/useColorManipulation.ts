@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useCallback, useRef } from "react";
 import { ColorModel, AnyColor, HsvaColor, InternalColor } from "../types";
 import { equalColorObjects } from "../utils/compare";
 import { useEventCallback } from "./useEventCallback";
+import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 
 // `I` is the picker's internal representation of the color, HSVA by default
 export function useColorManipulation<T extends AnyColor, I extends InternalColor = HsvaColor>(
@@ -28,7 +29,10 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
   // The `color` prop as of the last render: tells a new prop from a new color model
   const prop = useRef(color);
 
-  useEffect(() => {
+  // A layout effect, so it runs as the parent's render is committed. Preact runs a plain effect
+  // later, sometimes after the next move: the effect then took the color the picker had sent
+  // before that move for a new one and showed it, which reset the hue of a dark color
+  useIsomorphicLayoutEffect(() => {
     // A `color` prop that isn't the color we just sent to the parent: show it. The gesture in
     // progress is overridden, so it owes no `onChangeEnd`. A new color model alone redraws the
     // current color with it, and the gesture goes on

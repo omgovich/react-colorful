@@ -303,6 +303,107 @@ it("Doesn't trigger `onChangeEnd` if the color prop was updated mid-drag", async
   expect(handleChangeEnd).not.toHaveReturned();
 });
 
+// Runs real events outside `act`, which would run the effects at once: in a browser Preact runs a
+// plain effect late, and #176 only shows then. React only needs to be told not to expect `act`
+const withoutAct = async (run) => {
+  const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    await run();
+  } finally {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+  }
+};
+
+// https://github.com/omgovich/react-colorful/issues/176
+it("Keeps the hue when the parent re-renders after the next move", async () => {
+  const Parent = () => {
+    const [color, setColor] = React.useState("#2a9fd6");
+    return <HexColorPicker color={color} onChange={setColor} />;
+  };
+  const { container } = render(<Parent />);
+  const saturation = container.querySelector(
+    ".react-colorful__saturation .react-colorful__interactive"
+  );
+  const huePointer = container.querySelector(".react-colorful__hue-pointer");
+  const hue = huePointer.style.left;
+  const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+  // Drag along the bottom edge, through black, which has no hue
+  await withoutAct(async () => {
+    saturation.dispatchEvent(new FakeMouseEvent("mousedown", { pageX: 85, pageY: 105 }));
+    await tick();
+    for (const pageY of [99, 105, 98, 104]) {
+      window.dispatchEvent(new FakeMouseEvent("mousemove", { pageX: 85, pageY }));
+      await tick();
+    }
+    window.dispatchEvent(new FakeMouseEvent("mouseup"));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  });
+
+  expect(huePointer.style.left).toBe(hue);
+});
+
+it("Keeps the hue when the parent updates from `onChangeEnd` and the user presses again", async () => {
+  const handleChangeEnd = vi.fn();
+  const Parent = () => {
+    const [color, setColor] = React.useState("#2a9fd6");
+    const handleEnd = (newColor) => {
+      handleChangeEnd(newColor);
+      setColor(newColor);
+    };
+    return <HexColorPicker color={color} onChangeEnd={handleEnd} />;
+  };
+  const { container } = render(<Parent />);
+  const saturation = container.querySelector(
+    ".react-colorful__saturation .react-colorful__interactive"
+  );
+  const huePointer = container.querySelector(".react-colorful__hue-pointer");
+  const hue = huePointer.style.left;
+  const tick = () => new Promise((resolve) => setTimeout(resolve));
+
+  await withoutAct(async () => {
+    saturation.dispatchEvent(new FakeMouseEvent("mousedown", { pageX: 85, pageY: 105 }));
+    await tick();
+    window.dispatchEvent(new FakeMouseEvent("mouseup"));
+    // The parent renders the black it got; the next press comes before a plain effect would run
+    await Promise.resolve();
+    saturation.dispatchEvent(new FakeMouseEvent("mousedown", { pageX: 85, pageY: 99 }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    window.dispatchEvent(new FakeMouseEvent("mouseup"));
+    await tick();
+  });
+
+  expect(huePointer.style.left).toBe(hue);
+  expect(handleChangeEnd.mock.calls).toEqual([["#000000"], ["#030b0f"]]);
+});
+
+it("Shows a color the parent sets mid-drag, even one the picker sent before", () => {
+  const handleChangeEnd = vi.fn();
+  const sent = [];
+  const handleChange = (hex) => sent.push(hex);
+  const { container, rerender } = render(
+    <HexColorPicker color="#ff0000" onChange={handleChange} onChangeEnd={handleChangeEnd} />
+  );
+  const saturation = container.querySelector(
+    ".react-colorful__saturation .react-colorful__interactive"
+  );
+  const pointer = container.querySelector(".react-colorful__saturation-pointer");
+
+  fireEvent(saturation, new FakeMouseEvent("mousedown", { pageX: 55, pageY: 55 }));
+  fireEvent(saturation, new FakeMouseEvent("mousemove", { pageX: 25, pageY: 25 }));
+  expect(sent).toEqual(["#804040", "#cca3a3"]);
+
+  // The parent goes back to the first color, as a throttle or an undo can
+  rerender(
+    <HexColorPicker color="#804040" onChange={handleChange} onChangeEnd={handleChangeEnd} />
+  );
+  expect(pointer.style.left).toBe("50%");
+
+  fireEvent(document, new FakeMouseEvent("mouseup"));
+  expect(handleChangeEnd).not.toHaveBeenCalled();
+});
+
 it("Triggers `onChange` after a touch interaction", async () => {
   const handleChange = vi.fn((hsv) => hsv);
   const initialValue = { h: 0, s: 100, v: 100 };
