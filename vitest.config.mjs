@@ -35,14 +35,13 @@ export default defineConfig({
       reporter: ["text", "lcov", "clover", "json"],
     },
     projects: [
-      { extends: true, test: { ...shared, name: "react", env: { RENDERER: "react" } } },
+      { extends: true, test: { ...shared, name: "react" } },
       {
         extends: true,
         resolve: { alias: [cssMock, ...preactTestAliases] },
         test: {
           ...shared,
           name: "preact",
-          env: { RENDERER: "preact" },
           // Bundle the testing library too, so it gets Preact in place of React as well
           server: { deps: { inline: ["@testing-library/react"] } },
         },

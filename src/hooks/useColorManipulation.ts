@@ -36,12 +36,11 @@ export function useColorManipulation<T extends AnyColor, I extends InternalColor
     // progress is overridden, so it owes no `onChangeEnd`. A new color model alone redraws the
     // current color with it, and the gesture goes on.
     // Preact can run this effect after the next move has been sent: then a prop that matches
-    // what we had sent at render time is an echo of an older move, not a new color. Without
-    // `onChange` nothing is sent, so nothing can echo
+    // what we had sent at render time is an echo of an older move, not a new color
     const isNewColor =
       color !== prop.current &&
       !colorModel.equal(color, cache.current.color) &&
-      !(onChange && colorModel.equal(color, rendered.color));
+      !colorModel.equal(color, rendered.color);
     prop.current = color;
     if (isNewColor || colorModel !== cache.current.colorModel) {
       const newColor = isNewColor ? color : cache.current.color;
