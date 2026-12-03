@@ -80,4 +80,7 @@ const Playground = () => {
   );
 };
 
+// `npm run start-demo:preact`: say so in the tab, to tell the two playgrounds apart
+if (import.meta.env.MODE === "preact") document.title += " (Preact)";
+
 createRoot(document.getElementById("root") as HTMLElement).render(<Playground />);

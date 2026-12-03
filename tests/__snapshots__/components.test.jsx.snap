@@ -55,15 +55,6 @@ exports[`Accepts any valid \`div\` attributes 1`] = `
 </div>
 `;
 
-exports[`Renders \`HexColorInput\` component properly 1`] = `
-<input
-  class="custom-input"
-  placeholder="AABBCC"
-  spellcheck="false"
-  value="F00"
-/>
-`;
-
 exports[`Renders proper alpha color picker markup 1`] = `
 <div
   class="react-colorful"

@@ -28,6 +28,7 @@
     "check-release": "npm publish --dry-run",
     "release": "npm publish",
     "start-demo": "vite --open",
+    "start-demo:preact": "vite --open --mode preact",
     "build-demo": "vite build",
     "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts",
     "changeset:publish": "(npm view react-colorful@$npm_package_version version >/dev/null 2>&1 || npm run release) && changeset git-tag"
@@ -232,6 +233,7 @@
     "eslint-plugin-react-hooks": "^4.2.0",
     "jsdom": "^31.0.1",
     "microbundle": "0.13.0",
+    "preact": "^10.29.8",
     "prettier": "^2.2.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

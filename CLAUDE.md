@@ -6,10 +6,10 @@
 - **Lint:** `npm run lint`
 - **Type check:** `npm run check-types`
 - **Test (with coverage):** `npm run test`
-- **Test single file:** `npx vitest run tests/utils.test.js`
+- **Test single file:** `npx vitest run tests/utils.test.js` (add `--project react` or `--project preact` for one renderer)
 - **Test single case:** `npx vitest run tests/components.test.jsx -t "Works with no props"` (`-t` matches test names)
 - **Bundle size check:** `npm run size` (per-picker budgets live in the `size-limit` section of package.json)
-- **Dev playground:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network. `npm run build-demo` builds it into `demo/dist`, which is what Vercel deploys for every branch and PR (`vercel.json`). `demo/` is a local playground only (the site lives elsewhere): one story per picker in `demo/src/stories.tsx`, each with a value field, gamut and mount switches and event counters
+- **Dev playground:** `npm run start-demo` (Vite, `vite.config.mjs`); add `-- --host` to open it from a phone on the same network. `npm run build-demo` builds it into `demo/dist`, which is what Vercel deploys for every branch and PR (`vercel.json`). `demo/` is a local playground only (the site lives elsewhere): one story per picker in `demo/src/stories.tsx`, each with a value field, gamut and mount switches and event counters. `npm run start-demo:preact` runs it on Preact (`preact/compat` aliases, "(Preact)" in the tab title)
 
 ## Key constraint: bundle size
 
@@ -59,6 +59,8 @@ Releases are automated with [Changesets](https://changesets.dev) and `.github/wo
 ## Testing
 
 Tests run on Vitest (`vitest.config.mjs`, jsdom, Jest-style globals plus `vi`) with `@testing-library/react`. Test files with JSX are `.jsx`. CSS imports resolve to `tests/__mocks__/styles.css.mock.ts`, which keeps snapshots free of the stylesheet. The test setup mocks `HTMLElement.getBoundingClientRect` (jsdom doesn't support layout) and uses a custom `FakeMouseEvent` class to provide `pageX`/`pageY` (not supported by `fireEvent`). See the top of `tests/components.test.jsx` for both.
+
+Every test runs twice, as the `react` and the `preact` Vitest projects; the second swaps React for `preact/compat` with the playground's aliases (`preactAliases` in `vite.config.mjs`). So tests must work on both: type into inputs with `fireEvent.input` (Preact doesn't listen to `change`), and don't snapshot an `<input>`'s `value` (Preact sets the property, not the attribute).
 
 ## Code style
 

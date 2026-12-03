@@ -652,8 +652,13 @@ it("Renders `HexColorInput` component properly", () => {
   const result = render(
     <HexColorInput className="custom-input" color="#F00" placeholder="AABBCC" />
   );
+  const input = result.container.firstChild;
 
-  expect(result.container.firstChild).toMatchSnapshot();
+  // No snapshot: React also writes the value as an attribute, Preact only as a property
+  expect(input.className).toBe("custom-input");
+  expect(input.placeholder).toBe("AABBCC");
+  expect(input.getAttribute("spellcheck")).toBe("false");
+  expect(input.value).toBe("F00");
 });
 
 it("Fires `onChange` when user changes `HexColorInput` value", () => {
@@ -661,7 +666,7 @@ it("Fires `onChange` when user changes `HexColorInput` value", () => {
   const result = render(<HexColorInput onChange={handleChange} />);
   const input = result.container.firstChild;
 
-  fireEvent.change(input, { target: { value: "112233" } });
+  fireEvent.input(input, { target: { value: "112233" } });
 
   expect(handleChange).toHaveReturnedWith("#112233");
 });
@@ -681,7 +686,7 @@ it("Displays `#` prefix in `HexColorInput` if `prefixed` is turned on", () => {
   const input = result.container.firstChild;
   expect(input.value).toBe("#111");
 
-  fireEvent.change(input, { target: { value: "112233" } });
+  fireEvent.input(input, { target: { value: "112233" } });
   expect(input.value).toBe("#112233");
 });
 
@@ -691,7 +696,7 @@ it("Preserves the cursor position when editing a prefixed `HexColorInput`", () =
   input.focus();
   input.setSelectionRange(3, 3);
 
-  fireEvent.change(input, { target: { value: "#12A3456", selectionStart: 4, selectionEnd: 4 } });
+  fireEvent.input(input, { target: { value: "#12A3456", selectionStart: 4, selectionEnd: 4 } });
 
   expect(input.value).toBe("#12A345");
   expect(input.selectionStart).toBe(4);
@@ -704,7 +709,7 @@ it("Preserves the cursor when escaping leaves `HexColorInput` value unchanged", 
   input.focus();
   input.setSelectionRange(2, 2);
 
-  fireEvent.change(input, { target: { value: "12!3456", selectionStart: 3, selectionEnd: 3 } });
+  fireEvent.input(input, { target: { value: "12!3456", selectionStart: 3, selectionEnd: 3 } });
 
   expect(input.value).toBe("123456");
   expect(input.selectionStart).toBe(2);
@@ -736,10 +741,10 @@ it("Allows to enter `#rgba` and `#rrggbbaa` in `HexColorInput` if `alpha` is tur
   const input = result.container.firstChild;
   expect(input.value).toBe("112233");
 
-  fireEvent.change(input, { target: { value: "11223344" } });
+  fireEvent.input(input, { target: { value: "11223344" } });
   expect(input.value).toBe("11223344");
 
-  fireEvent.change(input, { target: { value: "abcd" } });
+  fireEvent.input(input, { target: { value: "abcd" } });
   expect(input.value).toBe("abcd");
 });
 
@@ -748,7 +753,7 @@ it("Does not allow to enter `#rrggbbaa` in `HexColorInput` if `alpha` is turned 
   const input = result.container.firstChild;
   expect(input.value).toBe("aabbcc");
 
-  fireEvent.change(input, { target: { value: "11223344" } });
+  fireEvent.input(input, { target: { value: "11223344" } });
   expect(input.value).toBe("112233");
 });
 
