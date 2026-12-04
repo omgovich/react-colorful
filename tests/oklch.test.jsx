@@ -1,5 +1,7 @@
 import React from "react";
-import { render, cleanup, fireEvent } from "@testing-library/react";
+import { render, cleanup, fireEvent, act } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import * as manipulation from "../src/hooks/useColorManipulation";
 import {
   OklchColorPicker,
@@ -453,6 +455,33 @@ describe("pickers", () => {
     spy.mockRestore();
     // A new model only when the gamut changes: srgb → p3 and p3 → srgb
     expect(models.filter((model, i) => i > 0 && model !== models[i - 1])).toHaveLength(2);
+  });
+
+  it("Hydrates the HTML of a server that computes the math a bit apart", ({ task, skip }) => {
+    // Preact's hydration doesn't compare attributes
+    if (task.file.projectName === "preact") skip();
+
+    // Node and browsers can compute `Math.cbrt` and the like a bit apart (Node placed this
+    // pointer at 72.78743122375207%, Chrome at 72.78743122375204%): the pointer's style must
+    // not tell, or React finds the server's HTML doesn't match
+    const picker = <OklchColorPicker color={{ l: 0.84, c: 0.26, h: 146 }} gamut="p3" />;
+    const { cbrt } = Math;
+    Math.cbrt = (x) => cbrt(x) * (1 + Number.EPSILON);
+    const html = renderToString(picker);
+    Math.cbrt = cbrt;
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    act(() => {
+      hydrateRoot(container, picker);
+    });
+    const errors = error.mock.calls.map((args) => args.join(" "));
+    error.mockRestore();
+    container.remove();
+
+    expect(errors.filter((message) => /did not match|hydrat/i.test(message))).toEqual([]);
   });
 
   it("Renders the square, the hue and the alpha sliders", () => {
