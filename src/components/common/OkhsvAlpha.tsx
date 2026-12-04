@@ -8,6 +8,7 @@ import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
+import { getAriaText } from "../../utils/ariaText";
 
 interface Props {
   okhsva: OkhsvaColor;
@@ -22,7 +23,7 @@ interface Props {
 export const OkhsvAlpha = ({
   okhsva,
   gamut,
-  ariaText = {},
+  ariaText,
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
@@ -48,7 +49,7 @@ export const OkhsvAlpha = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label={ariaText.alpha || "Alpha"}
+        aria-label={getAriaText(ariaText, "Alpha")}
         aria-valuetext={`${ariaValue}%`}
         aria-valuenow={ariaValue}
         aria-valuemin="0"

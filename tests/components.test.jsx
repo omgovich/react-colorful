@@ -741,7 +741,7 @@ const ariaLabels = (container) =>
 
 it("Announces the text passed in `ariaText`", () => {
   const ariaText = {
-    color: "Color",
+    color: "Couleur",
     saturation: "Saturación",
     brightness: "Brillo",
     hue: "Tono",
@@ -750,7 +750,7 @@ it("Announces the text passed in `ariaText`", () => {
   const result = render(<HexAlphaColorPicker color="#ff000080" ariaText={ariaText} />);
 
   expect(ariaLabels(result.container)).toEqual([
-    ["Color", "Saturación 100%, Brillo 100%"],
+    ["Couleur", "Saturación 100%, Brillo 100%"],
     ["Tono", null],
     ["Opacidad", "50%"],
   ]);

@@ -7,6 +7,7 @@ import { hsvaToHslaString } from "../../utils/convert";
 import { formatClassName } from "../../utils/format";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
+import { getAriaText } from "../../utils/ariaText";
 import { HsvaColor, ColorPickerAriaText } from "../../types";
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
 
 export const Alpha = ({
   className,
-  ariaText = {},
+  ariaText,
   hsva,
   onChange,
   onChangeEnd,
@@ -52,7 +53,7 @@ export const Alpha = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label={ariaText.alpha || "Alpha"}
+        aria-label={getAriaText(ariaText, "Alpha")}
         aria-valuetext={`${ariaValue}%`}
         aria-valuenow={ariaValue}
         aria-valuemin="0"

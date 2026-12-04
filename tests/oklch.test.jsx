@@ -724,6 +724,7 @@ describe("pickers", () => {
 
 it("Announces the text passed in `ariaText`", () => {
   const ariaText = {
+    color: "Couleur",
     saturation: "Saturación",
     brightness: "Brillo",
     hue: "Tono",
@@ -737,7 +738,7 @@ it("Announces the text passed in `ariaText`", () => {
   expect(
     nodes.map((node) => [node.getAttribute("aria-label"), node.getAttribute("aria-valuetext")])
   ).toEqual([
-    ["Color", "Saturación 0%, Brillo 100%"],
+    ["Couleur", "Saturación 0%, Brillo 100%"],
     ["Tono", null],
     ["Opacidad", "50%"],
   ]);

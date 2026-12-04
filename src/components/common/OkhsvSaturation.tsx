@@ -9,6 +9,7 @@ import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
+import { getAriaText } from "../../utils/ariaText";
 
 interface Props {
   okhsva: OkhsvaColor;
@@ -28,7 +29,7 @@ interface Props {
 export const OkhsvSaturation = ({
   okhsva,
   gamut,
-  ariaText = {},
+  ariaText,
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
@@ -53,10 +54,11 @@ export const OkhsvSaturation = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label={ariaText.color || "Color"}
-        aria-valuetext={`${ariaText.saturation || "Saturation"} ${round(s * 100)}%, ${
-          ariaText.brightness || "Brightness"
-        } ${round(v * 100)}%`}
+        aria-label={getAriaText(ariaText, "Color")}
+        aria-valuetext={`${getAriaText(ariaText, "Saturation")} ${round(s * 100)}%, ${getAriaText(
+          ariaText,
+          "Brightness"
+        )} ${round(v * 100)}%`}
         aria-valuenow={round(s * 100)}
       >
         {/* Rounded: Node and browsers can compute the Okhsv math a bit apart, and the server's
