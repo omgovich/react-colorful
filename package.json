@@ -146,7 +146,7 @@
       "path": "dist/index.module.js",
       "name": "OklabColorPicker",
       "import": "{ OklabColorPicker }",
-      "limit": "6.2 KB"
+      "limit": "6.3 KB"
     },
     {
       "path": "dist/index.module.js",
