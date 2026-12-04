@@ -1,3 +1,10 @@
+## 5.9.1
+
+### Patch Changes
+
+- Fix the hydration mismatch warning of the OKLCH and OKLab pickers rendered on the server
+- Fix the hue resetting to red when a picker in Preact is dragged to a dark color (via #261, fixes #176)
+
 ## 5.9.0
 
 ### Minor Changes
