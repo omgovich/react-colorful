@@ -9,7 +9,6 @@ import { oklchString } from "../../utils/oklch";
 import { formatClassName } from "../../utils/format";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
-import { getAriaText } from "../../utils/ariaText";
 
 interface Props {
   className?: string;
@@ -26,7 +25,7 @@ export const OkhsvHue = ({
   className,
   hue,
   gamut,
-  ariaText,
+  ariaText = {},
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
@@ -49,7 +48,7 @@ export const OkhsvHue = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label={getAriaText(ariaText, "Hue")}
+        aria-label={ariaText.hue || "Hue"}
         aria-valuenow={round(hue)}
         aria-valuemax="360"
         aria-valuemin="0"

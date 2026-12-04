@@ -5,7 +5,6 @@ import { HsvaColor, ColorPickerAriaText } from "../../types";
 import { hsvaToHslString } from "../../utils/convert";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
-import { getAriaText } from "../../utils/ariaText";
 
 interface Props {
   hsva: HsvaColor;
@@ -14,7 +13,7 @@ interface Props {
   onChangeEnd?: () => void;
 }
 
-const SaturationBase = ({ hsva, ariaText, onChange, onChangeEnd }: Props) => {
+const SaturationBase = ({ hsva, ariaText = {}, onChange, onChangeEnd }: Props) => {
   const handleMove = (interaction: Interaction) => {
     onChange({
       s: interaction.left * 100,
@@ -40,11 +39,10 @@ const SaturationBase = ({ hsva, ariaText, onChange, onChangeEnd }: Props) => {
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label={getAriaText(ariaText, "Color")}
-        aria-valuetext={`${getAriaText(ariaText, "Saturation")} ${round(hsva.s)}%, ${getAriaText(
-          ariaText,
-          "Brightness"
-        )} ${round(hsva.v)}%`}
+        aria-label={ariaText.color || "Color"}
+        aria-valuetext={`${ariaText.saturation || "Saturation"} ${round(hsva.s)}%, ${
+          ariaText.brightness || "Brightness"
+        } ${round(hsva.v)}%`}
         aria-valuenow={round(hsva.s)}
       >
         <Pointer

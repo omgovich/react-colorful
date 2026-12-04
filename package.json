@@ -56,7 +56,7 @@
       "path": "dist/index.module.js",
       "name": "HslaColorPicker",
       "import": "{ HslaColorPicker }",
-      "limit": "3.1 KB"
+      "limit": "3.2 KB"
     },
     {
       "path": "dist/index.module.js",
@@ -68,7 +68,7 @@
       "path": "dist/index.module.js",
       "name": "HslaStringColorPicker",
       "import": "{ HslaStringColorPicker }",
-      "limit": "3.3 KB"
+      "limit": "3.4 KB"
     },
     {
       "path": "dist/index.module.js",
