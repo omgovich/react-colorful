@@ -94,18 +94,21 @@ All pickers also accept every property that a regular `div` tag does (`className
 The pickers have no visible text, but screen readers announce their controls in English: "Color" with "Saturation 50%, Brightness 80%" for the square, "Hue" and "Alpha" for the sliders. Pass `ariaText` to translate or reword any of it. Every key is optional and falls back to the English text:
 
 ```js
-<HexColorPicker
-  color={color}
-  onChange={setColor}
-  ariaText={{
-    color: "Color",
-    saturation: "Saturación",
-    brightness: "Brillo",
-    hue: "Tono",
-    alpha: "Opacidad",
-  }}
-/>
+const ariaText = {
+  color: "Color",
+  saturation: "Saturación",
+  brightness: "Brillo",
+  hue: "Tono",
+  alpha: "Opacidad",
+};
+
+const YourComponent = () => {
+  const [color, setColor] = useState("#aabbcc");
+  return <HexColorPicker color={color} onChange={setColor} ariaText={ariaText} />;
+};
 ```
+
+Keep the object outside the component (or in `useMemo`): a new object on every render makes the picker's controls re-render too.
 
 `color`, `hue` and `alpha` label the controls. `saturation` and `brightness` are the words before the numbers in the square's value, which always reads as `{saturation} 50%, {brightness} 80%`. TypeScript users can import the object's type as `ColorPickerAriaText`.
 
