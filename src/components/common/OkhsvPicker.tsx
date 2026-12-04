@@ -23,6 +23,7 @@ export const OkhsvPicker = <T extends AnyColor>({
   color = model.defaultColor,
   onChange,
   onChangeEnd,
+  ariaText,
   ...rest
 }: Props<T>): React.ReactElement => {
   const nodeRef = useRef<HTMLDivElement>(null);
@@ -53,12 +54,14 @@ export const OkhsvPicker = <T extends AnyColor>({
   return (
     <div {...rest} ref={nodeRef} className={formatClassName(["react-colorful", className])}>
       <OkhsvSaturation
+        ariaText={ariaText}
         okhsva={okhsva}
         gamut={gamut}
         onChange={updateOkhsva}
         onChangeEnd={commitChange}
       />
       <OkhsvHue
+        ariaText={ariaText}
         hue={okhsva.h}
         gamut={gamut}
         onChange={updateOkhsva}
@@ -67,6 +70,7 @@ export const OkhsvPicker = <T extends AnyColor>({
       />
       {alpha && (
         <OkhsvAlpha
+          ariaText={ariaText}
           okhsva={okhsva}
           gamut={gamut}
           onChange={updateOkhsva}

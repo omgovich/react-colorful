@@ -18,6 +18,7 @@ export const ColorPicker = <T extends AnyColor>({
   color = colorModel.defaultColor,
   onChange,
   onChangeEnd,
+  ariaText,
   ...rest
 }: Props<T>): React.ReactElement => {
   const nodeRef = useRef<HTMLDivElement>(null);
@@ -34,9 +35,15 @@ export const ColorPicker = <T extends AnyColor>({
 
   return (
     <div {...rest} ref={nodeRef} className={nodeClassName}>
-      <Saturation hsva={hsva} onChange={updateHsva} onChangeEnd={commitChange} />
+      <Saturation
+        hsva={hsva}
+        ariaText={ariaText}
+        onChange={updateHsva}
+        onChangeEnd={commitChange}
+      />
       <Hue
         hue={hsva.h}
+        ariaText={ariaText}
         onChange={updateHsva}
         onChangeEnd={commitChange}
         className="react-colorful__last-control"
