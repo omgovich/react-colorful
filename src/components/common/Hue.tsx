@@ -7,15 +7,17 @@ import { hsvaToHslString } from "../../utils/convert";
 import { formatClassName } from "../../utils/format";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
+import { ColorPickerAriaText } from "../../types";
 
 interface Props {
   className?: string;
+  ariaText?: ColorPickerAriaText;
   hue: number;
   onChange: (newHue: { h: number }) => void;
   onChangeEnd?: () => void;
 }
 
-const HueBase = ({ className, hue, onChange, onChangeEnd }: Props) => {
+const HueBase = ({ className, ariaText = {}, hue, onChange, onChangeEnd }: Props) => {
   const handleMove = (interaction: Interaction) => {
     onChange({ h: 360 * interaction.left });
   };
@@ -35,7 +37,7 @@ const HueBase = ({ className, hue, onChange, onChangeEnd }: Props) => {
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label="Hue"
+        aria-label={ariaText.hue || "Hue"}
         aria-valuenow={round(hue)}
         aria-valuemax="360"
         aria-valuemin="0"

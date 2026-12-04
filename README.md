@@ -65,11 +65,12 @@ const YourComponent = () => {
 
 ### Supported props
 
-| Prop          | Type                 | Default | Description                                                                  |
-| ------------- | -------------------- | ------- | ---------------------------------------------------------------------------- |
-| `color`       | `string` or `object` | —       | The current color value                                                      |
-| `onChange`    | `(color) => void`    | —       | Called on every color change (during dragging, on each key press)            |
-| `onChangeEnd` | `(color) => void`    | —       | Called when the user finishes changing a color (mouseup, touchend, touchcancel, or keyup) |
+| Prop          | Type                 | Default | Description                                                                                  |
+| ------------- | -------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `color`       | `string` or `object` | —       | The current color value                                                                      |
+| `onChange`    | `(color) => void`    | —       | Called on every color change (during dragging, on each key press)                            |
+| `onChangeEnd` | `(color) => void`    | —       | Called when the user finishes changing a color (mouseup, touchend, touchcancel, or keyup)    |
+| `ariaText`    | `object`             | —       | The text screen readers announce for the picker's controls, see [below](#screen-reader-text) |
 
 The `onChangeEnd` callback is useful for undo/redo, saving to a database, or other expensive operations you don't want to run on every intermediate value:
 
@@ -87,6 +88,26 @@ const YourComponent = () => {
 ```
 
 All pickers also accept every property that a regular `div` tag does (`className`, `style`, `aria-label`, etc.).
+
+### Screen reader text
+
+The pickers have no visible text, but screen readers announce their controls in English: "Color" with "Saturation 50%, Brightness 80%" for the square, "Hue" and "Alpha" for the sliders. Pass `ariaText` to translate or reword any of it. Every key is optional and falls back to the English text:
+
+```js
+<HexColorPicker
+  color={color}
+  onChange={setColor}
+  ariaText={{
+    color: "Color",
+    saturation: "Saturación",
+    brightness: "Brillo",
+    hue: "Tono",
+    alpha: "Opacidad",
+  }}
+/>
+```
+
+`color`, `hue` and `alpha` label the controls. `saturation` and `brightness` are the words before the numbers in the square's value, which always reads as `{saturation} 50%, {brightness} 80%`. TypeScript users can import the object's type as `ColorPickerAriaText`.
 
 ## Supported Color Models
 

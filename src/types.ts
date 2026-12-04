@@ -115,10 +115,29 @@ type ColorPickerHTMLAttributes = Omit<
   "color" | "onChange" | "onChangeCapture"
 >;
 
+/**
+ * The text screen readers announce for the picker's controls, e.g. to translate it.
+ * Every key is optional and falls back to the English text
+ */
+export interface ColorPickerAriaText {
+  /** The label of the saturation and brightness area: "Color" */
+  color?: string;
+  /** The word before the saturation in the area's value: "Saturation 50%, Brightness 80%" */
+  saturation?: string;
+  /** The word before the brightness in the area's value: "Saturation 50%, Brightness 80%" */
+  brightness?: string;
+  /** The label of the hue slider: "Hue" */
+  hue?: string;
+  /** The label of the alpha slider: "Alpha" */
+  alpha?: string;
+}
+
 export interface ColorPickerBaseProps<T extends AnyColor> extends ColorPickerHTMLAttributes {
   color: T;
   onChange: (newColor: T) => void;
   onChangeEnd?: (newColor: T) => void;
+  /** The text screen readers announce for the picker's controls, e.g. to translate it */
+  ariaText?: ColorPickerAriaText;
 }
 
 export interface GamutPickerProps<T extends AnyColor> extends Partial<ColorPickerBaseProps<T>> {

@@ -4,7 +4,7 @@ import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
 import { OkhsvSaturationLayers } from "./OkhsvSaturationLayers";
 
-import { ColorGamut, OkhsvaColor } from "../../types";
+import { ColorGamut, ColorPickerAriaText, OkhsvaColor } from "../../types";
 import { okhsvToOklch } from "../../utils/okhsv";
 import { oklchString } from "../../utils/oklch";
 import { clamp } from "../../utils/clamp";
@@ -13,6 +13,7 @@ import { round } from "../../utils/round";
 interface Props {
   okhsva: OkhsvaColor;
   gamut: ColorGamut;
+  ariaText?: ColorPickerAriaText;
   onChange: (newColor: { s: number; v: number }) => void;
   onChangeEnd?: () => void;
 }
@@ -27,6 +28,7 @@ interface Props {
 export const OkhsvSaturation = ({
   okhsva,
   gamut,
+  ariaText = {},
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
@@ -51,8 +53,10 @@ export const OkhsvSaturation = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label="Color"
-        aria-valuetext={`Saturation ${round(s * 100)}%, Brightness ${round(v * 100)}%`}
+        aria-label={ariaText.color || "Color"}
+        aria-valuetext={`${ariaText.saturation || "Saturation"} ${round(s * 100)}%, ${
+          ariaText.brightness || "Brightness"
+        } ${round(v * 100)}%`}
         aria-valuenow={round(s * 100)}
       >
         {/* Rounded: Node and browsers can compute the Okhsv math a bit apart, and the server's

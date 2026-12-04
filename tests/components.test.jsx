@@ -131,7 +131,9 @@ it.each([
       onChangeEnd={handleChangeEnd}
     />
   );
-  const slider = container.querySelector(`.react-colorful__${control} .react-colorful__interactive`);
+  const slider = container.querySelector(
+    `.react-colorful__${control} .react-colorful__interactive`
+  );
   const event = new FakeMouseEvent("mousedown", {
     button,
     buttons,
@@ -176,9 +178,7 @@ it("Triggers `onChangeEnd` after a mouse interaction", async () => {
 it("Triggers `onChangeEnd` after a touch interaction", async () => {
   const handleChangeEnd = vi.fn((hsv) => hsv);
   const initialValue = { h: 0, s: 100, v: 100 };
-  const result = render(
-    <HsvColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />
-  );
+  const result = render(<HsvColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />);
   const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
 
   fireEvent.touchStart(hue, { touches: [{ pageX: 0, pageY: 0, bubbles: true }] });
@@ -194,9 +194,7 @@ it("Triggers `onChangeEnd` after a touch interaction", async () => {
 it("Triggers `onChangeEnd` after a keyboard interaction", async () => {
   const handleChangeEnd = vi.fn((hex) => hex);
   const initialValue = "#ff0000";
-  const result = render(
-    <HexColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />
-  );
+  const result = render(<HexColorPicker color={initialValue} onChangeEnd={handleChangeEnd} />);
   const hue = result.container.querySelector(".react-colorful__hue .react-colorful__interactive");
 
   hue.focus();
@@ -733,6 +731,48 @@ it("Sets proper ARIA value attributes", async () => {
 
   expect(saturation.getAttribute("aria-valuetext")).toBe("Saturation 95%, Brightness 100%");
   expect(saturation.getAttribute("aria-valuenow")).toBe("95");
+});
+
+const ariaLabels = (container) =>
+  [...container.querySelectorAll(".react-colorful__interactive")].map((node) => [
+    node.getAttribute("aria-label"),
+    node.getAttribute("aria-valuetext"),
+  ]);
+
+it("Announces the text passed in `ariaText`", () => {
+  const ariaText = {
+    color: "Color",
+    saturation: "Saturación",
+    brightness: "Brillo",
+    hue: "Tono",
+    alpha: "Opacidad",
+  };
+  const result = render(<HexAlphaColorPicker color="#ff000080" ariaText={ariaText} />);
+
+  expect(ariaLabels(result.container)).toEqual([
+    ["Color", "Saturación 100%, Brillo 100%"],
+    ["Tono", null],
+    ["Opacidad", "50%"],
+  ]);
+  expect(result.container.firstChild.hasAttribute("ariaText")).toBe(false);
+  expect(result.container.firstChild.hasAttribute("ariatext")).toBe(false);
+});
+
+it("Falls back to the English text for the keys missing in `ariaText`", () => {
+  const result = render(<HexAlphaColorPicker color="#ff000080" ariaText={{ hue: "Tono" }} />);
+
+  expect(ariaLabels(result.container)).toEqual([
+    ["Color", "Saturation 100%, Brightness 100%"],
+    ["Tono", null],
+    ["Alpha", "50%"],
+  ]);
+});
+
+it("Updates the announced text when `ariaText` changes", () => {
+  const result = render(<HexColorPicker color="#ff0000" ariaText={{ hue: "Tono" }} />);
+  result.rerender(<HexColorPicker color="#ff0000" ariaText={{ hue: "Matiz" }} />);
+
+  expect(ariaLabels(result.container)[1][0]).toBe("Matiz");
 });
 
 it("Accepts any valid `div` attributes", () => {

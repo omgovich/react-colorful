@@ -7,16 +7,23 @@ import { hsvaToHslaString } from "../../utils/convert";
 import { formatClassName } from "../../utils/format";
 import { clamp } from "../../utils/clamp";
 import { round } from "../../utils/round";
-import { HsvaColor } from "../../types";
+import { HsvaColor, ColorPickerAriaText } from "../../types";
 
 interface Props {
   className?: string;
+  ariaText?: ColorPickerAriaText;
   hsva: HsvaColor;
   onChange: (newAlpha: { a: number }) => void;
   onChangeEnd?: () => void;
 }
 
-export const Alpha = ({ className, hsva, onChange, onChangeEnd }: Props): React.ReactElement => {
+export const Alpha = ({
+  className,
+  ariaText = {},
+  hsva,
+  onChange,
+  onChangeEnd,
+}: Props): React.ReactElement => {
   const handleMove = (interaction: Interaction) => {
     onChange({ a: interaction.left });
   };
@@ -45,7 +52,7 @@ export const Alpha = ({ className, hsva, onChange, onChangeEnd }: Props): React.
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label="Alpha"
+        aria-label={ariaText.alpha || "Alpha"}
         aria-valuetext={`${ariaValue}%`}
         aria-valuenow={ariaValue}
         aria-valuemin="0"
