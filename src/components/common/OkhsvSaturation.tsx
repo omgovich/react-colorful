@@ -55,10 +55,12 @@ export const OkhsvSaturation = ({
         aria-valuetext={`Saturation ${round(s * 100)}%, Brightness ${round(v * 100)}%`}
         aria-valuenow={round(s * 100)}
       >
+        {/* Rounded: Node and browsers can compute the Okhsv math a bit apart, and the server's
+            HTML would then not match the style the browser hydrates it with */}
         <Pointer
           className="react-colorful__saturation-pointer"
-          top={1 - v}
-          left={s}
+          top={round(1 - v, 6)}
+          left={round(s, 6)}
           color={oklchString(l, c, h)}
         />
       </Interactive>
