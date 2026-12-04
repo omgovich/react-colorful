@@ -54,9 +54,10 @@ export const OkhsvSaturation = ({
         onKey={handleKey}
         onEnd={onChangeEnd}
         aria-label={ariaText.color || "Color"}
-        aria-valuetext={`${ariaText.saturation || "Saturation"} ${round(s * 100)}%, ${
-          ariaText.brightness || "Brightness"
-        } ${round(v * 100)}%`}
+        aria-valuetext={
+          `${ariaText.saturation || "Saturation"} ${round(s * 100)}%, ` +
+          `${ariaText.brightness || "Brightness"} ${round(v * 100)}%`
+        }
         aria-valuenow={round(s * 100)}
       >
         {/* Rounded: Node and browsers can compute the Okhsv math a bit apart, and the server's

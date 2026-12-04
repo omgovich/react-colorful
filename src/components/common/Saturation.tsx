@@ -40,9 +40,10 @@ const SaturationBase = ({ hsva, ariaText = {}, onChange, onChangeEnd }: Props) =
         onKey={handleKey}
         onEnd={onChangeEnd}
         aria-label={ariaText.color || "Color"}
-        aria-valuetext={`${ariaText.saturation || "Saturation"} ${round(hsva.s)}%, ${
-          ariaText.brightness || "Brightness"
-        } ${round(hsva.v)}%`}
+        aria-valuetext={
+          `${ariaText.saturation || "Saturation"} ${round(hsva.s)}%, ` +
+          `${ariaText.brightness || "Brightness"} ${round(hsva.v)}%`
+        }
         aria-valuenow={round(hsva.s)}
       >
         <Pointer
