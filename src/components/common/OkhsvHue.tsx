@@ -3,7 +3,7 @@ import React from "react";
 import { Interactive, Interaction } from "./Interactive";
 import { Pointer } from "./Pointer";
 
-import { ColorGamut } from "../../types";
+import { ColorGamut, ColorPickerAriaText } from "../../types";
 import { hueColor, hueGradient } from "../../utils/okhsvGradients";
 import { oklchString } from "../../utils/oklch";
 import { formatClassName } from "../../utils/format";
@@ -14,6 +14,7 @@ interface Props {
   className?: string;
   hue: number;
   gamut: ColorGamut;
+  ariaText?: ColorPickerAriaText;
   onChange: (newHue: { h: number }) => void;
   onChangeEnd?: () => void;
 }
@@ -24,6 +25,7 @@ export const OkhsvHue = ({
   className,
   hue,
   gamut,
+  ariaText = {},
   onChange,
   onChangeEnd,
 }: Props): React.ReactElement => {
@@ -46,7 +48,7 @@ export const OkhsvHue = ({
         onMove={handleMove}
         onKey={handleKey}
         onEnd={onChangeEnd}
-        aria-label="Hue"
+        aria-label={ariaText.hue || "Hue"}
         aria-valuenow={round(hue)}
         aria-valuemax="360"
         aria-valuemin="0"
