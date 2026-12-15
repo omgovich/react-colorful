@@ -191,6 +191,38 @@ it("Triggers `onChangeEnd` after a touch interaction", async () => {
   expect(handleChangeEnd).toHaveReturnedWith({ h: 180, s: 100, v: 100 });
 });
 
+it.each(["touchEnd", "touchCancel"])(
+  "Keeps moving the picker when another finger fires %s",
+  (endEvent) => {
+    const onChange = vi.fn();
+    const onChangeEnd = vi.fn();
+    const { container } = render(
+      <HsvColorPicker
+        color={{ h: 0, s: 100, v: 100 }}
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const hue = container.querySelector(".react-colorful__hue .react-colorful__interactive");
+    const activeTouch = { identifier: 1, pageX: 15, pageY: 0 };
+    const otherTouch = { identifier: 2, pageX: 90, pageY: 0 };
+
+    fireEvent.touchStart(hue, { touches: [activeTouch], changedTouches: [activeTouch] });
+    fireEvent[endEvent](document.body, { touches: [activeTouch], changedTouches: [otherTouch] });
+
+    expect(onChangeEnd).not.toHaveBeenCalled();
+    const movedTouch = { ...activeTouch, pageX: 55 };
+    fireEvent.touchMove(hue, { touches: [movedTouch] });
+    expect(onChange).toHaveBeenLastCalledWith({ h: 180, s: 100, v: 100 });
+
+    fireEvent[endEvent](hue, { touches: [otherTouch], changedTouches: [movedTouch] });
+    expect(onChangeEnd).toHaveBeenCalledTimes(1);
+    expect(onChangeEnd).toHaveBeenLastCalledWith({ h: 180, s: 100, v: 100 });
+    fireEvent.touchMove(document.body, { touches: [otherTouch] });
+    expect(onChange).toHaveBeenCalledTimes(2);
+  }
+);
+
 it("Triggers `onChangeEnd` after a keyboard interaction", async () => {
   const handleChangeEnd = vi.fn((hex) => hex);
   const initialValue = "#ff0000";
