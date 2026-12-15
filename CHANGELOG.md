@@ -1,3 +1,11 @@
+## 5.9.1
+
+### Patch Changes
+
+- Fix the hydration mismatch warning of the OKLCH and OKLab pickers rendered on the server
+- Fix the hue resetting to red when a picker in Preact is dragged to a dark color (via #261, fixes #176)
+- Fix the saturation area and the hue and alpha sliders going blank in forced colors mode (e.g. Windows high contrast). Thanks to @JohnAdib (via #268, fixes #267)
+
 ## 5.9.0
 
 ### Minor Changes
