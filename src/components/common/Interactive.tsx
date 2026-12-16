@@ -12,11 +12,11 @@ export interface Interaction {
 const isTouch = (event: MouseEvent | TouchEvent): event is TouchEvent => "touches" in event;
 
 // Finds a proper touch point by its identifier
-const getTouchPoint = (touches: TouchList, touchId: null | number): Touch => {
+const getTouchPoint = (touches: TouchList, touchId: null | number): Touch | undefined => {
   for (let i = 0; i < touches.length; i++) {
-    if (touches[i].identifier === touchId) return touches[i];
+    const touch = touches[i];
+    if (touch.identifier === touchId) return touch;
   }
-  return touches[0];
 };
 
 // Finds the proper window object to fix iframe embedding issues
@@ -31,21 +31,17 @@ const getRelativePosition = (
   touchId: null | number
 ): Interaction => {
   const rect = node.getBoundingClientRect();
+  const parentWindow = getParentWindow(node);
 
   // Get user's pointer position from `touches` array if it's a `TouchEvent`
-  const pointer = isTouch(event) ? getTouchPoint(event.touches, touchId) : (event as MouseEvent);
+  const pointer = isTouch(event)
+    ? getTouchPoint(event.touches, touchId) || event.touches[0]
+    : event;
 
   return {
-    left: clamp((pointer.pageX - (rect.left + getParentWindow(node).pageXOffset)) / rect.width),
-    top: clamp((pointer.pageY - (rect.top + getParentWindow(node).pageYOffset)) / rect.height),
+    left: clamp((pointer.pageX - (rect.left + parentWindow.pageXOffset)) / rect.width),
+    top: clamp((pointer.pageY - (rect.top + parentWindow.pageYOffset)) / rect.height),
   };
-};
-
-// Browsers introduced an intervention, making touch events passive by default.
-// This workaround removes `preventDefault` call from the touch handlers.
-// https://github.com/facebook/react/issues/19651
-const preventDefaultMove = (event: MouseEvent | TouchEvent): void => {
-  !isTouch(event) && event.preventDefault();
 };
 
 interface Props {
@@ -69,23 +65,29 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
     let hasTouch = false;
     let lastTouch = 0;
 
-    const handleMoveStart = ({ nativeEvent }: React.MouseEvent | React.TouchEvent) => {
+    const handleMoveStart = (event: React.MouseEvent | React.TouchEvent) => {
+      const nativeEvent = event.nativeEvent;
       const el = container.current;
+      const startsWithTouch = isTouch(nativeEvent);
       // Ignore non-primary buttons and emulated mouse events right after touch interactions.
-      if (!el || (!isTouch(nativeEvent) && (nativeEvent.button || Date.now() - lastTouch < 800))) {
+      if (
+        !el ||
+        (!startsWithTouch && ((nativeEvent as MouseEvent).button || Date.now() - lastTouch < 800))
+      ) {
         return;
       }
 
-      // Prevent text selection
-      preventDefaultMove(nativeEvent);
+      // Prevent text selection. Touch handlers skip `preventDefault`: browsers make touch
+      // listeners passive by default (https://github.com/facebook/react/issues/19651).
+      if (!startsWithTouch) nativeEvent.preventDefault();
 
       // Remove the previous gesture listeners before changing input type.
       toggleDocumentEvents(false);
-      hasTouch = isTouch(nativeEvent);
+      hasTouch = startsWithTouch;
 
-      if (isTouch(nativeEvent)) {
+      if (startsWithTouch) {
         lastTouch = Date.now();
-        const changedTouches = nativeEvent.changedTouches || [];
+        const changedTouches = (nativeEvent as TouchEvent).changedTouches || [];
         if (changedTouches.length) touchId.current = changedTouches[0].identifier;
       }
 
@@ -95,18 +97,21 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
     };
 
     const handleMove = (event: MouseEvent | TouchEvent) => {
-      if (isTouch(event)) lastTouch = Date.now();
-      // Prevent text selection
-      preventDefaultMove(event);
+      const movesWithTouch = isTouch(event);
+      // Only prevent text selection for mouse events (see handleMoveStart).
+      if (movesWithTouch) lastTouch = Date.now();
+      else event.preventDefault();
 
       // If user moves the pointer outside of the window or iframe bounds and release it there,
       // `mouseup`/`touchend` won't be fired. In order to stop the picker from following the cursor
       // after the user has moved the mouse/finger back to the document, we check `event.buttons`
       // and `event.touches`. It allows us to detect that the user is just moving his pointer
       // without pressing it down
-      const isDown = isTouch(event) ? event.touches.length > 0 : event.buttons > 0;
+      const pressed = movesWithTouch
+        ? (event as TouchEvent).touches.length
+        : (event as MouseEvent).buttons;
 
-      if (isDown && container.current) {
+      if (pressed && container.current) {
         onMoveCallback(getRelativePosition(container.current, event, touchId.current));
       } else {
         toggleDocumentEvents(false);
@@ -114,7 +119,9 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
       }
     };
 
-    const handleMoveEnd = () => {
+    const handleMoveEnd = (event: MouseEvent | TouchEvent) => {
+      // Another finger ended. Keep the gesture while the tracked touch is still down.
+      if (isTouch(event) && getTouchPoint(event.touches, touchId.current)) return;
       if (hasTouch) lastTouch = Date.now();
       toggleDocumentEvents(false);
       onEndCallback();
