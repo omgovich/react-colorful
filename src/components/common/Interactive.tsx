@@ -77,7 +77,8 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
         return;
       }
 
-      // Prevent text selection
+      // Prevent text selection. Touch handlers skip `preventDefault`: browsers make touch
+      // listeners passive by default (https://github.com/facebook/react/issues/19651).
       if (!startsWithTouch) nativeEvent.preventDefault();
 
       // Remove the previous gesture listeners before changing input type.
@@ -97,6 +98,7 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
 
     const handleMove = (event: MouseEvent | TouchEvent) => {
       const movesWithTouch = isTouch(event);
+      // Only prevent text selection for mouse events (see handleMoveStart).
       if (movesWithTouch) lastTouch = Date.now();
       else event.preventDefault();
 
@@ -118,6 +120,7 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
     };
 
     const handleMoveEnd = (event: MouseEvent | TouchEvent) => {
+      // Another finger ended. Keep the gesture while the tracked touch is still down.
       if (isTouch(event) && getTouchPoint(event.touches, touchId.current)) return;
       if (hasTouch) lastTouch = Date.now();
       toggleDocumentEvents(false);

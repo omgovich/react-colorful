@@ -208,17 +208,29 @@ it.each(["touchEnd", "touchCancel"])(
     const otherTouch = { identifier: 2, pageX: 90, pageY: 0 };
 
     fireEvent.touchStart(hue, { touches: [activeTouch], changedTouches: [activeTouch] });
+    fireEvent.touchStart(document.body, {
+      touches: [activeTouch, otherTouch],
+      changedTouches: [otherTouch],
+    });
     fireEvent[endEvent](document.body, { touches: [activeTouch], changedTouches: [otherTouch] });
 
     expect(onChangeEnd).not.toHaveBeenCalled();
     const movedTouch = { ...activeTouch, pageX: 55 };
-    fireEvent.touchMove(hue, { touches: [movedTouch] });
+    fireEvent.touchMove(hue, { touches: [movedTouch], changedTouches: [movedTouch] });
     expect(onChange).toHaveBeenLastCalledWith({ h: 180, s: 100, v: 100 });
 
-    fireEvent[endEvent](hue, { touches: [otherTouch], changedTouches: [movedTouch] });
+    const remainingTouch = { identifier: 3, pageX: 90, pageY: 0 };
+    fireEvent.touchStart(document.body, {
+      touches: [movedTouch, remainingTouch],
+      changedTouches: [remainingTouch],
+    });
+    fireEvent[endEvent](hue, { touches: [remainingTouch], changedTouches: [movedTouch] });
     expect(onChangeEnd).toHaveBeenCalledTimes(1);
     expect(onChangeEnd).toHaveBeenLastCalledWith({ h: 180, s: 100, v: 100 });
-    fireEvent.touchMove(document.body, { touches: [otherTouch] });
+    fireEvent.touchMove(document.body, {
+      touches: [remainingTouch],
+      changedTouches: [remainingTouch],
+    });
     expect(onChange).toHaveBeenCalledTimes(2);
   }
 );
