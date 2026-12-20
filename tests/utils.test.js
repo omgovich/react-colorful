@@ -258,6 +258,8 @@ it("Compares two string colors", () => {
   expect(equalColorString("rgb(0,0,0)", "rgb(0, 0, 0)")).toBe(true);
   expect(equalColorString(" hsl(60, 100%, 50%) ", "hsl(60,100%,50%)")).toBe(true);
   expect(equalColorString("rgb(0, 0, 0)", "rgb(1, 1, 1)")).toBe(false);
+  expect(equalColorString("rgb( 1  200\t0 / 50% )", "rgb(1 200 0/50%)")).toBe(true);
+  expect(equalColorString("rgb(1 200 0)", "rgb(120 0 0)")).toBe(false);
 });
 
 it("Validates HEX colors", () => {
