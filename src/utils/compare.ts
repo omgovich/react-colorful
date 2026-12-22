@@ -24,17 +24,6 @@ export const equalColorObjects = (
   return true;
 };
 
-// Spaces can separate channels: removing them all makes rgb(1 200 0) equal to rgb(120 0 0).
-const normalize = (color: string) =>
-  color
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/ ?([(),/]) ?/g, "$1");
-
-export const equalColorString = (first: string, second: string): boolean => {
-  return normalize(first) === normalize(second);
-};
-
 export const equalHex = (first: string, second: string): boolean => {
   if (first.toLowerCase() === second.toLowerCase()) return true;
 
