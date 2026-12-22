@@ -1,6 +1,7 @@
-import React, { useRef, useMemo, useEffect } from "react";
+import React, { useRef, useMemo } from "react";
 
 import { useEventCallback } from "../../hooks/useEventCallback";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import { clamp } from "../../utils/clamp";
 
 export interface Interaction {
@@ -162,8 +163,8 @@ const InteractiveBase = ({ onMove, onKey, onEnd, ...rest }: Props) => {
     return [handleMoveStart, handleKeyDown, handleKeyUp, toggleDocumentEvents];
   }, [onKeyCallback, onMoveCallback, onEndCallback]);
 
-  // Remove window event listeners before unmounting
-  useEffect(() => toggleDocumentEvents, [toggleDocumentEvents]);
+  // Remove window event listeners before unmounting clears the node ref
+  useIsomorphicLayoutEffect(() => toggleDocumentEvents, [toggleDocumentEvents]);
 
   return (
     <div

@@ -1098,3 +1098,29 @@ describe("A new color model", () => {
     expect(handleChangeEnd).toHaveBeenCalledWith("#ff4d00");
   });
 });
+
+it("Removes active drag listeners when an iframe picker unmounts", () => {
+  const iframe = document.createElement("iframe");
+  document.body.appendChild(iframe);
+  const container = iframe.contentDocument.createElement("div");
+  iframe.contentDocument.body.appendChild(container);
+  const onChange = vi.fn();
+  const onChangeEnd = vi.fn();
+  try {
+    const { unmount } = render(
+      <HexColorPicker color="#ff0000" onChange={onChange} onChangeEnd={onChangeEnd} />,
+      { container }
+    );
+    const hue = container.querySelector(".react-colorful__hue .react-colorful__interactive");
+    Object.defineProperty(hue, "getBoundingClientRect", {
+      value: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    });
+    fireEvent(hue, new FakeMouseEvent("mousedown", { pageX: 50, pageY: 0 }));
+    expect(onChange).toHaveBeenCalled();
+    unmount();
+    fireEvent(iframe.contentWindow, new FakeMouseEvent("mouseup", { buttons: 0 }));
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  } finally {
+    iframe.remove();
+  }
+});
