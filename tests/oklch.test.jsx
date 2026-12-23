@@ -721,3 +721,26 @@ describe("pickers", () => {
     expect(handleChange).toHaveBeenCalledWith("oklch(0.6 0.1 145 / 0.5)");
   });
 });
+
+it("Announces the text passed in `ariaText`", () => {
+  const ariaText = {
+    color: "Couleur",
+    saturation: "Saturación",
+    brightness: "Brillo",
+    hue: "Tono",
+    alpha: "Opacidad",
+  };
+  const result = render(
+    <OklchaColorPicker color={{ l: 1, c: 0, h: 0, a: 0.5 }} ariaText={ariaText} />
+  );
+  const nodes = [...result.container.querySelectorAll(".react-colorful__interactive")];
+
+  expect(
+    nodes.map((node) => [node.getAttribute("aria-label"), node.getAttribute("aria-valuetext")])
+  ).toEqual([
+    ["Couleur", "Saturación 0%, Brillo 100%"],
+    ["Tono", null],
+    ["Opacidad", "50%"],
+  ]);
+  expect(result.container.firstChild.hasAttribute("ariatext")).toBe(false);
+});

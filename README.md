@@ -65,11 +65,12 @@ const YourComponent = () => {
 
 ### Supported props
 
-| Prop          | Type                 | Default | Description                                                                  |
-| ------------- | -------------------- | ------- | ---------------------------------------------------------------------------- |
-| `color`       | `string` or `object` | —       | The current color value                                                      |
-| `onChange`    | `(color) => void`    | —       | Called on every color change (during dragging, on each key press)            |
+| Prop          | Type                 | Default | Description                                                                               |
+| ------------- | -------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `color`       | `string` or `object` | —       | The current color value                                                                   |
+| `onChange`    | `(color) => void`    | —       | Called on every color change (during dragging, on each key press)                         |
 | `onChangeEnd` | `(color) => void`    | —       | Called when the user finishes changing a color (mouseup, touchend, touchcancel, or keyup) |
+| `ariaText`    | `object`             | —       | The text screen readers announce, e.g. to translate it                                    |
 
 The `onChangeEnd` callback is useful for undo/redo, saving to a database, or other expensive operations you don't want to run on every intermediate value:
 
@@ -87,6 +88,20 @@ const YourComponent = () => {
 ```
 
 All pickers also accept every property that a regular `div` tag does (`className`, `style`, `aria-label`, etc.).
+
+To translate the text that screen readers announce for the picker's controls, pass `ariaText`. Every key is optional:
+
+```js
+const ariaText = {
+  color: "Color",
+  saturation: "Saturación",
+  brightness: "Brillo",
+  hue: "Tono",
+  alpha: "Opacidad",
+};
+
+<HexColorPicker color={color} onChange={setColor} ariaText={ariaText} />;
+```
 
 ## Supported Color Models
 

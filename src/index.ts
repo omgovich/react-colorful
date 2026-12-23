@@ -37,6 +37,7 @@ export {
   OklchaColor,
   OklabColor,
   OklabaColor,
+  ColorPickerAriaText,
 } from "./types";
 
 // Tooling
