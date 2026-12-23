@@ -24,10 +24,6 @@ export const equalColorObjects = (
   return true;
 };
 
-export const equalColorString = (first: string, second: string): boolean => {
-  return first.replace(/\s/g, "") === second.replace(/\s/g, "");
-};
-
 export const equalHex = (first: string, second: string): boolean => {
   if (first.toLowerCase() === second.toLowerCase()) return true;
 

@@ -90,6 +90,24 @@ it("Doesn't trigger `onChange` after controlled rerender", () => {
   expect(handleChange).not.toHaveReturned();
 });
 
+it("Updates the hue when only the spaces between RGB channels move", () => {
+  const { getByLabelText, rerender } = render(<RgbStringColorPicker color="rgb(1 200 0)" />);
+  expect(getByLabelText("Hue").getAttribute("aria-valuenow")).toBe("120");
+
+  rerender(<RgbStringColorPicker color="rgb(120 0 0)" />);
+  expect(getByLabelText("Hue").getAttribute("aria-valuenow")).toBe("0");
+});
+
+it("Keeps the selected hue when the parent reformats the same RGB color", () => {
+  const { getByLabelText, rerender } = render(<RgbStringColorPicker color="rgb(0, 0, 0)" />);
+  const hue = getByLabelText("Hue");
+  fireEvent.keyDown(hue, { keyCode: 39 });
+  expect(hue.getAttribute("aria-valuenow")).toBe("18");
+
+  rerender(<RgbStringColorPicker color="rgb(0 0 0)" />);
+  expect(hue.getAttribute("aria-valuenow")).toBe("18");
+});
+
 it("Doesn't call `onChange` when user changes a hue of a grayscale color", () => {
   const handleChange = vi.fn();
   const { container } = render(<HexColorPicker color="#000" onChange={handleChange} />);
