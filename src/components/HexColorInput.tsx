@@ -2,9 +2,9 @@ import React, { useCallback } from "react";
 import { ColorInputBaseProps } from "../types";
 
 import { validHex } from "../utils/validate";
-import { ColorInput } from "./common/ColorInput";
+import { useColorInput } from "../hooks/useColorInput";
 
-interface HexColorInputProps extends ColorInputBaseProps {
+export interface HexColorInputProps extends ColorInputBaseProps {
   /** Enables `#` prefix displaying */
   prefixed?: boolean;
   /** Allows `#rgba` and `#rrggbbaa` color formats */
@@ -14,7 +14,10 @@ interface HexColorInputProps extends ColorInputBaseProps {
 /** Adds "#" symbol to the beginning of the string */
 const prefix = (value: string) => "#" + value;
 
-export const HexColorInput = (props: HexColorInputProps): React.ReactElement => {
+/** Returns native input props for a custom hexadecimal color input */
+export const useHexColorInput = (
+  props: HexColorInputProps = {}
+): React.InputHTMLAttributes<HTMLInputElement> => {
   const { prefixed, alpha, ...rest } = props;
 
   /** Escapes all non-hexadecimal characters including "#" */
@@ -26,13 +29,16 @@ export const HexColorInput = (props: HexColorInputProps): React.ReactElement => 
   /** Validates hexadecimal strings */
   const validate = useCallback((value: string) => validHex(value, alpha), [alpha]);
 
-  return (
-    <ColorInput
-      {...rest}
-      escape={escape}
-      format={prefixed ? prefix : undefined}
-      process={prefix}
-      validate={validate}
-    />
+  return useColorInput(
+    Object.assign(rest, {
+      escape,
+      format: prefixed ? prefix : undefined,
+      process: prefix,
+      validate,
+    })
   );
 };
+
+export const HexColorInput = (props: HexColorInputProps): React.ReactElement => (
+  <input {...useHexColorInput(props)} />
+);

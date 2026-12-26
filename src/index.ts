@@ -23,7 +23,7 @@ export { RgbColorPicker } from "./components/RgbColorPicker";
 export { RgbStringColorPicker } from "./components/RgbStringColorPicker";
 
 // Additional components
-export { HexColorInput } from "./components/HexColorInput";
+export { HexColorInput, useHexColorInput, HexColorInputProps } from "./components/HexColorInput";
 
 // Color model types
 export {
