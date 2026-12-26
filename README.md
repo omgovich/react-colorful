@@ -207,6 +207,31 @@ const YourComponent = () => {
 
 </details>
 
+### Using your own input component
+
+`useHexColorInput` provides the same validation, partial input state, caret handling,
+and blur reset as `HexColorInput`, without rendering an element. It accepts the same
+props (including `prefixed`, `alpha`, and `onBlur`) and returns native input props:
+
+```jsx
+import { useState } from "react";
+import { useHexColorInput } from "react-colorful";
+
+const YourColorField = () => {
+  const [color, setColor] = useState("#aabbcc");
+  const inputProps = useHexColorInput({ color, onChange: setColor, prefixed: true });
+
+  return <input aria-label="Color" {...inputProps} />;
+};
+```
+
+You can spread these props onto a UI library's text input if it forwards `value`,
+`onChange`, and `onBlur` to the native input and passes native input events to the
+handlers. Components whose change handler receives only a string need an adapter.
+Pass a custom blur handler to the hook rather than overwriting the returned one,
+so incomplete colors still reset on blur. `onChange` receives only valid colors,
+always with a `#` prefix.
+
 ## Code Recipes
 
 - [Popover picker](https://codesandbox.io/s/opmco?file=/src/PopoverPicker.js)

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 
-import { useEventCallback } from "../../hooks/useEventCallback";
-import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
-import { ColorInputBaseProps } from "../../types";
+import { useEventCallback } from "./useEventCallback";
+import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
+import { ColorInputBaseProps } from "../types";
 
 interface Props extends ColorInputBaseProps {
   /** Blocks typing invalid characters and limits string length */
@@ -15,7 +15,7 @@ interface Props extends ColorInputBaseProps {
   process?: (value: string) => string;
 }
 
-export const ColorInput = (props: Props): React.ReactElement => {
+export const useColorInput = (props: Props): React.InputHTMLAttributes<HTMLInputElement> => {
   const { color = "", onChange, onBlur, escape, validate, format, process, ...rest } = props;
   const [value, setValue] = useState(() => escape(color));
   // A fresh tuple forces a render when escaping leaves the value unchanged and avoids stale selections
@@ -67,13 +67,10 @@ export const ColorInput = (props: Props): React.ReactElement => {
     setValue(escape(color));
   }, [color, escape]);
 
-  return (
-    <input
-      {...rest}
-      value={format ? format(value) : value}
-      spellCheck="false" // the element should not be checked for spelling errors
-      onChange={handleChange}
-      onBlur={handleBlur}
-    />
-  );
+  return Object.assign(rest, {
+    value: format ? format(value) : value,
+    spellCheck: "false", // the element should not be checked for spelling errors
+    onChange: handleChange,
+    onBlur: handleBlur,
+  });
 };
